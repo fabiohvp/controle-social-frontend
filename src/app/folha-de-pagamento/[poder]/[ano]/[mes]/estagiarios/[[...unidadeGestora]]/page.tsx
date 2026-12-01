@@ -1,4 +1,5 @@
 import {
+  CardsEstagiariosWidget,
   EvolucaoPagamentosEstagiariosWidget,
   EvolucaoQuantidadeEstagiariosWidget,
   HomensMulheresEstagiariosWidget,
@@ -54,6 +55,8 @@ export default async function Page({ params }: Props) {
           <hr className="my-2" />
         </div>
 
+        <CardsEstagiariosWidget filtros={filtros} />
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-1">
             <HomensMulheresEstagiariosWidget filtros={filtros} />
@@ -63,8 +66,9 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <EvolucaoPagamentosEstagiariosWidget filtros={filtros} />
+          <EvolucaoPagamentosEstagiariosWidget filtros={filtros} acumulado />
         </div>
       </div>
     </DashboardLayout>

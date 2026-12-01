@@ -53,9 +53,9 @@ export async function PagamentosConsolidadosWidget({ filtros }: Props) {
       {data ? (
         <Valores
           itens={[
-            ["Total bruto", reais(data.totalBruto)],
-            ["Total de descontos", reais(data.totalDescontos)],
-            ["Total líquido", reais(data.totalLiquido)],
+            ["Valor Bruto:", reais(data.totalBruto)],
+            ["Descontos:", reais(data.totalDescontos)],
+            ["Líquido:", reais(data.totalLiquido)],
           ]}
         />
       ) : (
@@ -75,15 +75,15 @@ export async function ContribuicaoPrevidenciariaWidget({ filtros }: Props) {
   }>("GetContribuicoesPrevidenciarias", filtros);
 
   return (
-    <Painel titulo="Contribuição previdenciária">
+    <Painel titulo="Contribuição Previdenciária">
       {data ? (
         <Valores
           itens={[
-            ["Total", reais(data.valorTotal)],
-            ["Retido RGPS", reais(data.valorTotalRetidoRGPS)],
-            ["Retido RPPS", reais(data.valorTotalRetidoRPPS)],
-            ["Patronal RGPS", reais(data.valorTotalPatronalRGPS)],
-            ["Patronal RPPS", reais(data.valorTotalPatronalRPPS)],
+            ["Total:", reais(data.valorTotal)],
+            ["Servidor RGPS:", reais(data.valorTotalRetidoRGPS)],
+            ["Servidor RPPS:", reais(data.valorTotalRetidoRPPS)],
+            ["Patronal RGPS:", reais(data.valorTotalPatronalRGPS)],
+            ["Patronal RPPS:", reais(data.valorTotalPatronalRPPS)],
           ]}
         />
       ) : (
@@ -121,7 +121,7 @@ export async function VantagensDestaqueWidget({ filtros }: Props) {
   >("GetQuantidadeVantagens", filtros);
 
   return (
-    <Painel titulo="Vantagens em destaque (vínculos impactados)">
+    <Painel titulo="Vantagens em destaque">
       {data?.length ? (
         <FolhaBarChart
           items={data.map((item) => ({ name: item.nome, value: item.valor }))}
