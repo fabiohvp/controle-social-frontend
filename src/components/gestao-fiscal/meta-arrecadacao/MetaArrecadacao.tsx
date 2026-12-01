@@ -1,4 +1,5 @@
 import MultiSeriesChart from "@/components/charts/MultiSeriesChart";
+import CarregarCard from "@/components/loading/CarregarCard";
 import PanelWithDescription from "@/components/panel/PanelWithDescription";
 import { ENV } from "@/shared/env";
 import { EsferaProps } from "@/shared/esfera";
@@ -22,79 +23,109 @@ async function getMultiSerie(url: string) {
   }
 }
 
-async function getMetasData(esfera: EsferaProps["esfera"], anoExercicio: number) {
+/** promises (sem await) de cada gráfico, para cada card carregar independente */
+function getMetasData(esfera: EsferaProps["esfera"], anoExercicio: number) {
   if (esfera.tipo === "estado") {
     const base = "EstadoControllers/DesempenhoMetaArrecadacao";
-    const [receitaTotal, receitaCorrente, receitaCapital] = await Promise.all([
+    return {
       // o legado só exibe a receita total a partir de 2020
-      anoExercicio >= 2020
-        ? getMultiSerie(
-            `${base}/GetEvolucaoMensalDesempenhoMetaArrecadacao?anoExercicio=${anoExercicio}`
-          )
-        : Promise.resolve(null),
-      getMultiSerie(`${base}/GetEvolucaoMensalReceitasCorrente?anoExercicio=${anoExercicio}`),
-      getMultiSerie(`${base}/GetEvolucaoMensalReceitasCapital?anoExercicio=${anoExercicio}`),
-    ]);
-    return { receitaTotal, receitaCorrente, receitaCapital };
+      receitaTotal:
+        anoExercicio >= 2020
+          ? getMultiSerie(
+              `${base}/GetEvolucaoMensalDesempenhoMetaArrecadacao?anoExercicio=${anoExercicio}`
+            )
+          : Promise.resolve(null),
+      receitaCorrente: getMultiSerie(
+        `${base}/GetEvolucaoMensalReceitasCorrente?anoExercicio=${anoExercicio}`
+      ),
+      receitaCapital: getMultiSerie(
+        `${base}/GetEvolucaoMensalReceitasCapital?anoExercicio=${anoExercicio}`
+      ),
+    };
   }
 
   const query = `anoExercicio=${anoExercicio}&idEsferaAdministrativa=${esfera.idEsferaAdministrativa}`;
-  const [receitaCorrente, receitaCapital] = await Promise.all([
-    getMultiSerie(`MunicipioControllers/Receita/GetDesempenhoMensalReceitaCorrenteMultiseries?${query}`),
-    getMultiSerie(`MunicipioControllers/Receita/GetDesempenhoMensalReceitaCapitalMultiseries?${query}`),
-  ]);
-  return { receitaTotal: null, receitaCorrente, receitaCapital };
+  return {
+    receitaTotal: Promise.resolve(null),
+    receitaCorrente: getMultiSerie(
+      `MunicipioControllers/Receita/GetDesempenhoMensalReceitaCorrenteMultiseries?${query}`
+    ),
+    receitaCapital: getMultiSerie(
+      `MunicipioControllers/Receita/GetDesempenhoMensalReceitaCapitalMultiseries?${query}`
+    ),
+  };
 }
 
-export default async function MetaArrecadacao({
-  esfera,
-  anoExercicio,
-}: EsferaProps) {
+export default function MetaArrecadacao({ esfera, anoExercicio }: EsferaProps) {
   const estado = esfera.tipo === "estado";
-  const { receitaTotal, receitaCorrente, receitaCapital } = await getMetasData(
+  const { receitaTotal, receitaCorrente, receitaCapital } = getMetasData(
     esfera,
     anoExercicio
   );
+  const tituloCapital = estado
+    ? "Desempenho da Receita de Capital"
+    : "Desempenho da Receita Capital";
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {estado && anoExercicio >= 2020 && (
-        <PanelWithDescription
+        <CarregarCard
+          dados={receitaTotal}
           className="lg:col-span-2"
           titulo="Desempenho da Receita Total"
-          descricao={DESCRICAO_TOTAL}
+          altura="340px"
         >
-          <MultiSeriesChart
-            dados={receitaTotal}
-            tipos={["line", "bar"]}
-            corrigirIpca={anoExercicio}
-            cores={CORES}
-            negativoVermelho
-            style={{ height: "320px" }}
-          />
-        </PanelWithDescription>
+          {(receitaTotal) => (
+            <PanelWithDescription
+              className="lg:col-span-2"
+              titulo="Desempenho da Receita Total"
+              descricao={DESCRICAO_TOTAL}
+            >
+              <MultiSeriesChart
+                dados={receitaTotal}
+                tipos={["line", "bar"]}
+                corrigirIpca={anoExercicio}
+                cores={CORES}
+                negativoVermelho
+                style={{ height: "320px" }}
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
       )}
-      <PanelWithDescription titulo="Desempenho da Receita Corrente" descricao={DESCRICAO_CORRENTE}>
-        <MultiSeriesChart
-          dados={receitaCorrente}
-          corrigirIpca={anoExercicio}
-          cores={CORES}
-          negativoVermelho
-          style={{ height: "320px" }}
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
-        titulo={estado ? "Desempenho da Receita de Capital" : "Desempenho da Receita Capital"}
-        descricao={DESCRICAO_CAPITAL}
+      <CarregarCard
+        dados={receitaCorrente}
+        titulo="Desempenho da Receita Corrente"
+        altura="340px"
       >
-        <MultiSeriesChart
-          dados={receitaCapital}
-          corrigirIpca={anoExercicio}
-          cores={CORES}
-          negativoVermelho
-          style={{ height: "320px" }}
-        />
-      </PanelWithDescription>
+        {(receitaCorrente) => (
+          <PanelWithDescription
+            titulo="Desempenho da Receita Corrente"
+            descricao={DESCRICAO_CORRENTE}
+          >
+            <MultiSeriesChart
+              dados={receitaCorrente}
+              corrigirIpca={anoExercicio}
+              cores={CORES}
+              negativoVermelho
+              style={{ height: "320px" }}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard dados={receitaCapital} titulo={tituloCapital} altura="340px">
+        {(receitaCapital) => (
+          <PanelWithDescription titulo={tituloCapital} descricao={DESCRICAO_CAPITAL}>
+            <MultiSeriesChart
+              dados={receitaCapital}
+              corrigirIpca={anoExercicio}
+              cores={CORES}
+              negativoVermelho
+              style={{ height: "320px" }}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
     </div>
   );
 }

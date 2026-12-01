@@ -1,4 +1,5 @@
 import SingleSeriesChart from "@/components/charts/SingleSeriesChart";
+import CarregarCard from "@/components/loading/CarregarCard";
 import PanelWithDescription from "@/components/panel/PanelWithDescription";
 import SectionTitle from "@/components/panel/SectionTitle";
 import MoneyValue from "@/components/values/MoneyValue";
@@ -22,8 +23,8 @@ type Bloco = {
   descricaoCard: string;
   descricaoMensal: string;
   descricaoAnual: string;
-  mensal: SerieItem[] | null;
-  anual: SerieItem[] | null;
+  mensal: Promise<SerieItem[] | null>;
+  anual: Promise<SerieItem[] | null>;
 };
 
 function getUltimoValor(serie: SerieItem[] | null) {
@@ -31,40 +32,63 @@ function getUltimoValor(serie: SerieItem[] | null) {
 }
 
 function BlocoRcl({ bloco, anoExercicio }: { bloco: Bloco; anoExercicio: number }) {
-  const ultimo = bloco.mensal?.[bloco.mensal.length - 1];
+  const tituloMensal = `Evolução mensal da ${bloco.nomeGraficos}`;
+  const tituloAnual = `Evolução anual da ${bloco.nomeGraficos}`;
 
   return (
     <section className="grid grid-cols-1 gap-2 md:grid-cols-4">
       <SectionTitle>{bloco.titulo}</SectionTitle>
-      <PanelWithDescription
-        titulo={bloco.tituloCard}
-        descricao={bloco.descricaoCard}
-        bodyProps={{ className: "center min-h-[120px]" }}
-      >
-        <MoneyValue
-          valor={getUltimoValor(bloco.mensal)}
-          ano={ultimo?.ano ?? anoExercicio}
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
+      <CarregarCard dados={bloco.mensal} titulo={bloco.tituloCard} altura="120px">
+        {(mensal) => (
+          <PanelWithDescription
+            titulo={bloco.tituloCard}
+            descricao={bloco.descricaoCard}
+            bodyProps={{ className: "center min-h-[120px]" }}
+          >
+            <MoneyValue
+              valor={getUltimoValor(mensal)}
+              ano={mensal?.[mensal.length - 1]?.ano ?? anoExercicio}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={bloco.mensal}
         className="md:col-span-3"
-        titulo={`Evolução mensal da ${bloco.nomeGraficos}`}
-        descricao={bloco.descricaoMensal}
+        titulo={tituloMensal}
+        altura="250px"
       >
-        <SingleSeriesChart dados={bloco.mensal} />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(mensal) => (
+          <PanelWithDescription
+            className="md:col-span-3"
+            titulo={tituloMensal}
+            descricao={bloco.descricaoMensal}
+          >
+            <SingleSeriesChart dados={mensal} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={bloco.anual}
         className="md:col-span-4"
-        titulo={`Evolução anual da ${bloco.nomeGraficos}`}
-        descricao={bloco.descricaoAnual}
+        titulo={tituloAnual}
+        altura="250px"
       >
-        <SingleSeriesChart dados={bloco.anual} />
-      </PanelWithDescription>
+        {(anual) => (
+          <PanelWithDescription
+            className="md:col-span-4"
+            titulo={tituloAnual}
+            descricao={bloco.descricaoAnual}
+          >
+            <SingleSeriesChart dados={anual} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
     </section>
   );
 }
 
-export default async function ReceitaCorrenteLiquida({
+export default function ReceitaCorrenteLiquida({
   esfera,
   anoExercicio,
 }: EsferaProps) {
@@ -77,25 +101,23 @@ export default async function ReceitaCorrenteLiquida({
   const get = (recurso: string, parametros?: Record<string, number>) =>
     getDadosApiEsfera<SerieItem[]>(esfera, anoExercicio, recurso, parametros);
 
-  const [
-    rclMensal,
-    rclAnual,
-    endividamentoMensal,
-    endividamentoAnual,
-    pessoalMensal,
-    pessoalAnual,
-  ] = await Promise.all([
-    get("Receita/GetEvolucaoMensalReceitaCorrenteLiquida"),
-    get("Receita/GetEvolucaoAnualReceitaCorrenteLiquida"),
-    exibirEndividamento
-      ? get("Endividamento/GetEvolucaoMensalRCLAjustadaEndividamento")
-      : null,
-    exibirEndividamento
-      ? get("Endividamento/GetEvolucaoAnualRCLAjustadaEndividamento")
-      : null,
-    get("PessoalConsolidado/GetEvolucaoMensalRCLAjustadaPessoal", parametrosPessoal),
-    get("PessoalConsolidado/GetEvolucaoAnualRCLAjustadaPessoal", parametrosPessoal),
-  ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const rclMensal = get("Receita/GetEvolucaoMensalReceitaCorrenteLiquida");
+  const rclAnual = get("Receita/GetEvolucaoAnualReceitaCorrenteLiquida");
+  const endividamentoMensal = exibirEndividamento
+    ? get("Endividamento/GetEvolucaoMensalRCLAjustadaEndividamento")
+    : Promise.resolve(null);
+  const endividamentoAnual = exibirEndividamento
+    ? get("Endividamento/GetEvolucaoAnualRCLAjustadaEndividamento")
+    : Promise.resolve(null);
+  const pessoalMensal = get(
+    "PessoalConsolidado/GetEvolucaoMensalRCLAjustadaPessoal",
+    parametrosPessoal
+  );
+  const pessoalAnual = get(
+    "PessoalConsolidado/GetEvolucaoAnualRCLAjustadaPessoal",
+    parametrosPessoal
+  );
 
   const blocos: Bloco[] = [
     {

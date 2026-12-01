@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import SkeletonObrigacaoEnvio from "../../_components/SkeletonObrigacaoEnvio";
 import { getEsferasAdministrativas } from "@/shared/esferaAdministrativa";
 import { getDatasLimites } from "@/shared/municipio";
 import { handleSettledPromise } from "@/shared/promise";
@@ -12,6 +14,15 @@ type Props = Promise<{
 
 export default async function Page({ params }: { params: Props }) {
   const resolvedParams = await params;
+  // os cards carregam à parte, cada um com o próprio skeleton
+  return (
+    <Suspense fallback={<SkeletonObrigacaoEnvio />}>
+      <Conteudo resolvedParams={resolvedParams} />
+    </Suspense>
+  );
+}
+
+async function Conteudo({ resolvedParams }: { resolvedParams: Awaited<Props> }) {
 
   const [datasLimitesRes, esferasAdministrativasRes, obrigacoesDeEnvioRes] =
     await Promise.allSettled([

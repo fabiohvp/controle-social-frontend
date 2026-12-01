@@ -6,10 +6,20 @@
       "href": "/area-tematica/assistencia-social/referenciamento",
       "image": {
         "height": 50,
-        "src": "/icons/cras.png",
+        "src": "/icons/assistencia-social.png",
         "width": 50
       },
       "titulo": "Assistência Social"
+    },
+    {
+      "description": "Acompanhe as contratações realizadas pela Administração Pública",
+      "href": "/area-tematica/contratacoes-publicas/contratacoes",
+      "image": {
+        "height": 60,
+        "src": "/icons/contratacoes.png",
+        "width": 60
+      },
+      "titulo": "Contratações públicas"
     },
     {
       "description": "Concessões comuns, parcerias público-privadas e privatizações",
@@ -20,16 +30,6 @@
         "width": 50
       },
       "titulo": "Desestatizações"
-    },
-    {
-      "description": "Acompanhe as contratações realizadas pela Administração Pública",
-      "href": "/area-tematica/contratacoes-publicas/contratacoes",
-      "image": {
-        "height": 50,
-        "src": "/icons/obras-publicas.svg",
-        "width": 50
-      },
-      "titulo": "Contratações públicas"
     },
     {
       "description": "Dados sobre escolas, matrículas, profissionais e índices",
@@ -45,9 +45,9 @@
       "description": "Emendas parlamentares e informações patrimoniais",
       "href": "/area-tematica/emendas-parlamentares/emendas",
       "image": {
-        "height": 50,
-        "src": "/icons/estrutura-administrativa.png",
-        "width": 64
+        "height": 47,
+        "src": "/icons/patrimonio.png",
+        "width": 47
       },
       "titulo": "Emendas e patrimônio"
     },
@@ -66,7 +66,7 @@
       "href": "/area-tematica/saneamento-basico/agua-esgoto",
       "image": {
         "height": 50,
-        "src": "/icons/indicadores.png",
+        "src": "/icons/saneamento.png",
         "width": 50
       },
       "titulo": "Saneamento básico"

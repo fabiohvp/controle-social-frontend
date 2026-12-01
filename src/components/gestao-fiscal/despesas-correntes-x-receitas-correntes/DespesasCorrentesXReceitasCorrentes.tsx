@@ -8,6 +8,7 @@ import AvisoPagina from "../_comum/AvisoPagina";
 import LinhaValor from "../_comum/LinhaValor";
 import MedidorLimite, { COR_MEDIDOR, SituacaoMedidor } from "../_comum/MedidorLimite";
 import ValorDinheiro from "../_comum/ValorDinheiro";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 /*
  * Gestão fiscal > Despesas correntes x receitas correntes (site oficial:
@@ -23,23 +24,7 @@ const DESCRICAO_VALORES =
 type Limite = { valorApurado: string; valorAlerta: number; valorMaximo: number };
 type Valor = { receitaCorrente: number; despesaCorrente: number };
 
-export default async function DespesasCorrentesXReceitasCorrentes({
-  esfera,
-  anoExercicio,
-}: EsferaProps) {
-  const get = <T,>(recurso: string) =>
-    getDadosApiEsfera<T>(esfera, anoExercicio, `LimiteDespesaReceita/${recurso}`);
-
-  const [limite, valor, relacaoMensal, relacaoAnual, valoresMensal, valoresAnual] =
-    await Promise.all([
-      get<Limite>("GetLimiteDespesaReceita"),
-      get<Valor>("GetValorDespesaReceita"),
-      get<SerieItem[]>("GetEvolucaoMensalLimiteDespesaReceita"),
-      get<SerieItem[]>("GetEvolucaoAnualLimiteDespesaReceita"),
-      get<MultiSerie>("GetEvolucaoMensalValorDespesaReceita"),
-      get<MultiSerie>("GetEvolucaoAnualValorDespesaReceita"),
-    ]);
-
+function getMedidor(limite: Limite | null) {
   const apurado = limite ? Number(limite.valorApurado.replace(",", ".")) : null;
   const alerta = limite?.valorAlerta ?? 85;
   const maximo = limite?.valorMaximo ?? 95;
@@ -58,84 +43,153 @@ export default async function DespesasCorrentesXReceitasCorrentes({
       texto = `Despesas correntes não superam ${alerta}% das receitas correntes`;
     }
   }
+  return { apurado, alerta, maximo, escala, situacao, texto };
+}
+
+export default function DespesasCorrentesXReceitasCorrentes({
+  esfera,
+  anoExercicio,
+}: EsferaProps) {
+  const get = <T,>(recurso: string) =>
+    getDadosApiEsfera<T>(esfera, anoExercicio, `LimiteDespesaReceita/${recurso}`);
+
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const limite = get<Limite>("GetLimiteDespesaReceita").then(getMedidor);
+  const valor = get<Valor>("GetValorDespesaReceita");
+  const relacaoMensal = get<SerieItem[]>("GetEvolucaoMensalLimiteDespesaReceita");
+  const relacaoAnual = get<SerieItem[]>("GetEvolucaoAnualLimiteDespesaReceita");
+  const valoresMensal = get<MultiSerie>("GetEvolucaoMensalValorDespesaReceita");
+  const valoresAnual = get<MultiSerie>("GetEvolucaoAnualValorDespesaReceita");
 
   return (
     <div className="grid grid-cols-1 gap-2 md:grid-cols-12">
-      <MedidorLimite
+      <CarregarCard
+        dados={limite}
         className="md:col-span-4"
         titulo="Relação despesas correntes x receitas correntes"
-        descricao="As despesas correntes não devem superar 95% das receitas correntes. Mesmo não atingindo essa relação, caso as despesas correntes superem 85% das receitas correntes, o mecanismo de ajuste fiscal já pode ser adotado (art. 167-A da Constituição Federal de 1988)."
-        valor={apurado !== null && !Number.isNaN(apurado) ? apurado : null}
-        max={escala}
-        faixas={[
-          { ate: alerta, cor: COR_MEDIDOR.ok, rotulo: `${alerta}%` },
-          { ate: maximo, cor: COR_MEDIDOR.alerta, rotulo: `${maximo}%` },
-          { ate: escala, cor: COR_MEDIDOR.ruim },
-        ]}
-        situacao={situacao}
-        texto={texto}
-        nomeMedidor="Despesas / receitas correntes"
-      />
-      <PanelWithDescription
+      >
+        {({ apurado, alerta, maximo, escala, situacao, texto }) => (
+          <MedidorLimite
+            className="md:col-span-4"
+            titulo="Relação despesas correntes x receitas correntes"
+            descricao="As despesas correntes não devem superar 95% das receitas correntes. Mesmo não atingindo essa relação, caso as despesas correntes superem 85% das receitas correntes, o mecanismo de ajuste fiscal já pode ser adotado (art. 167-A da Constituição Federal de 1988)."
+            valor={apurado !== null && !Number.isNaN(apurado) ? apurado : null}
+            max={escala}
+            faixas={[
+              { ate: alerta, cor: COR_MEDIDOR.ok, rotulo: `${alerta}%` },
+              { ate: maximo, cor: COR_MEDIDOR.alerta, rotulo: `${maximo}%` },
+              { ate: escala, cor: COR_MEDIDOR.ruim },
+            ]}
+            situacao={situacao}
+            texto={texto}
+            nomeMedidor="Despesas / receitas correntes"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={relacaoMensal}
         className="md:col-span-8"
         titulo="Evolução mensal da relação entre despesas correntes e receitas correntes"
-        descricao={DESCRICAO_RELACAO}
+        altura="250px"
       >
-        <SingleSeriesChart dados={relacaoMensal} formato="percentual" />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(relacaoMensal) => (
+          <PanelWithDescription
+            className="md:col-span-8"
+            titulo="Evolução mensal da relação entre despesas correntes e receitas correntes"
+            descricao={DESCRICAO_RELACAO}
+          >
+            <SingleSeriesChart dados={relacaoMensal} formato="percentual" />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={relacaoAnual}
         className="md:col-span-12"
         titulo="Evolução anual da relação entre despesas correntes e receitas correntes"
-        descricao={DESCRICAO_RELACAO}
+        altura="250px"
       >
-        <SingleSeriesChart dados={relacaoAnual} formato="percentual" />
-      </PanelWithDescription>
+        {(relacaoAnual) => (
+          <PanelWithDescription
+            className="md:col-span-12"
+            titulo="Evolução anual da relação entre despesas correntes e receitas correntes"
+            descricao={DESCRICAO_RELACAO}
+          >
+            <SingleSeriesChart dados={relacaoAnual} formato="percentual" />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
 
-      <PanelWithDescription
+      <CarregarCard
+        dados={valor}
         className="md:col-span-3"
         titulo="Despesas correntes e receitas correntes"
-        descricao="A relação percentual é obtida a partir dos valores de despesas correntes e receitas correntes aqui apresentados."
-        bodyProps={{ className: "flex-col items-center justify-center gap-2" }}
       >
-        <LinhaValor titulo="Despesa">
-          <ValorDinheiro
-            valor={valor?.despesaCorrente}
-            ano={anoExercicio}
-            className="text-lg"
-          />
-        </LinhaValor>
-        <hr className="w-full" />
-        <LinhaValor titulo="Receita">
-          <ValorDinheiro
-            valor={valor?.receitaCorrente}
-            ano={anoExercicio}
-            className="text-lg"
-          />
-        </LinhaValor>
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(valor) => (
+          <PanelWithDescription
+            className="md:col-span-3"
+            titulo="Despesas correntes e receitas correntes"
+            descricao="A relação percentual é obtida a partir dos valores de despesas correntes e receitas correntes aqui apresentados."
+            bodyProps={{ className: "flex-col items-center justify-center gap-2" }}
+          >
+            <LinhaValor titulo="Despesa">
+              <ValorDinheiro
+                valor={valor?.despesaCorrente}
+                ano={anoExercicio}
+                className="text-lg"
+              />
+            </LinhaValor>
+            <hr className="w-full" />
+            <LinhaValor titulo="Receita">
+              <ValorDinheiro
+                valor={valor?.receitaCorrente}
+                ano={anoExercicio}
+                className="text-lg"
+              />
+            </LinhaValor>
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={valoresMensal}
         className="md:col-span-9"
         titulo="Evolução mensal de despesas correntes e receitas correntes"
-        descricao={DESCRICAO_VALORES}
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={valoresMensal}
-          tipos={["line", "line"]}
-          cores={[COLOR["chart-muito-positivo"], COLOR.receita]}
-          corrigirIpca={anoExercicio}
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(valoresMensal) => (
+          <PanelWithDescription
+            className="md:col-span-9"
+            titulo="Evolução mensal de despesas correntes e receitas correntes"
+            descricao={DESCRICAO_VALORES}
+          >
+            <MultiSeriesChart
+              dados={valoresMensal}
+              tipos={["line", "line"]}
+              cores={[COLOR["chart-muito-positivo"], COLOR.receita]}
+              corrigirIpca={anoExercicio}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={valoresAnual}
         className="md:col-span-12"
         titulo="Evolução anual de despesas correntes e receitas correntes"
-        descricao={DESCRICAO_VALORES}
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={valoresAnual}
-          tipos={["line", "line"]}
-          cores={[COLOR["chart-muito-positivo"], COLOR.receita]}
-        />
-      </PanelWithDescription>
+        {(valoresAnual) => (
+          <PanelWithDescription
+            className="md:col-span-12"
+            titulo="Evolução anual de despesas correntes e receitas correntes"
+            descricao={DESCRICAO_VALORES}
+          >
+            <MultiSeriesChart
+              dados={valoresAnual}
+              tipos={["line", "line"]}
+              cores={[COLOR["chart-muito-positivo"], COLOR.receita]}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
 
       <AvisoPagina>
         A apuração da relação entre a receita corrente e a despesa corrente

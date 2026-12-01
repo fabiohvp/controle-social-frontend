@@ -8,23 +8,14 @@ import { dropdownStartsWithComparer } from "@/components/dropdowns/dropdown/drop
 import { useParams, usePathname } from "next/navigation";
 import {
   FolhaDePagamentoPageProps,
+  PAGINAS_FOLHA_DE_PAGAMENTO,
   generateFolhaDePagamentoUrl,
   getPagina,
 } from "../../../routes";
 
-const FOLHA_DE_PAGAMENTO_PAGINAS: Map<string, DropdownValue<string>> = new Map([
-  ["Visão geral", createDropdownValue("visao-geral")],
-  ["Ativos", createDropdownValue("ativos")],
-  ["Beneficiários", createDropdownValue("beneficiarios")],
-  ["Estagiários", createDropdownValue("estagiarios")],
-  ["Vantagens e descontos", createDropdownValue("vantagens-descontos")],
-  ["Afastamento", createDropdownValue("afastamento")],
-  [
-    "Ingressos e desligamentos",
-    createDropdownValue("ingressos-desligamentos"),
-  ],
-  ["Consulta de vínculo", createDropdownValue("consulta-vinculo")],
-]);
+const FOLHA_DE_PAGAMENTO_PAGINAS: Map<string, DropdownValue<string>> = new Map(
+  PAGINAS_FOLHA_DE_PAGAMENTO.map((p) => [p.titulo, createDropdownValue(p.slug)])
+);
 
 export default function BreadcrumbFolhaDePagamentoPaginas() {
   const pathname = usePathname();

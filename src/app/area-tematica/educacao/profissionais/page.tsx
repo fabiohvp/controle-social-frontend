@@ -1,3 +1,4 @@
+import CardSkeleton from "@/components/loading/CardSkeleton";
 import { Suspense } from "react";
 import LogoInfoEducacao from "@/components/images/logos/LogoInfoEducacao";
 import PanelWithTitleCollapsible from "@/components/panel/PanelWithTitleCollapsible";
@@ -11,7 +12,7 @@ import SeletorRecorteEducacao from "../_components/SeletorRecorteEducacao";
 import { getMunicipios } from "@/shared/municipio";
 
 function Carregando() {
-  return <div className="animate-pulse p-4 text-center opacity-60">Carregando...</div>;
+  return <CardSkeleton altura="250px" />;
 }
 
 type Props = {

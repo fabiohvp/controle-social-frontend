@@ -1,3 +1,5 @@
+import CardSkeleton from "@/components/loading/CardSkeleton";
+import { Suspense } from "react";
 import {
   formatCurrencyKMB,
   formatFloat,
@@ -139,16 +141,30 @@ export default async function Page({ params, searchParams }: Props) {
       : [resolvedSearchParams.municipios]
     : [];
 
-  const municipios = await getMunicipios();
-  const data: Array<MunicipioData | null> = [null, null, null];
+  // a tabela carrega à parte, com o próprio skeleton
+  return (
+    <Suspense fallback={<CardSkeleton className="m-4" altura="600px" />}>
+      <TabelaComparador
+        ano={resolvedParams.ano}
+        municipiosSelecionados={municipiosSelecionados}
+      />
+    </Suspense>
+  );
+}
 
-  for (let i = 0; i < 3; i++) {
-    data[i] = await getData({
-      ano: resolvedParams.ano,
-      municipio: municipiosSelecionados[i],
-      municipios,
-    });
-  }
+async function TabelaComparador({
+  ano,
+  municipiosSelecionados,
+}: {
+  ano: string;
+  municipiosSelecionados: string[];
+}) {
+  const municipios = await getMunicipios();
+  const data: Array<MunicipioData | null> = await Promise.all(
+    [0, 1, 2].map((i) =>
+      getData({ ano, municipio: municipiosSelecionados[i], municipios })
+    )
+  );
 
   function renderValorMonetario(val?: number) {
     if (val === undefined || val === null) return "-";

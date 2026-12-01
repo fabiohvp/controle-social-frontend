@@ -10,6 +10,7 @@ import {
   textoInteiro,
   textoMoeda,
 } from "../../_gestao/Cartoes";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 /* Site oficial: Estado > Gestão fiscal > Limites com pessoal (Pessoal$3) */
 
@@ -117,7 +118,7 @@ const DESCRICAO_ANUAL = "Evolução anual das despesas com pessoal desde 2016.";
 const DESCRICAO_ANUAL_PERCENTUAL =
   "Evolução anual, em percentuais, das despesas com pessoal desde 2016.";
 
-async function SecaoPoder({
+function SecaoPoder({
   poder,
   anoExercicio,
 }: {
@@ -126,63 +127,116 @@ async function SecaoPoder({
 }) {
   const get = <T,>(metodo: string, parametros?: Record<string, number>) =>
     getDadosEstado<T>(anoExercicio, `${poder.controller}/${metodo}`, parametros);
-  const [sumario, mensal, anual] = await Promise.all([
-    get<Sumario>("GetSumario"),
-    get<Grafico>("GetGraficosEvolucaoMensalPessoal", { tipoModulo: poder.tipoModulo }),
-    get<Grafico>("GetGraficosEvolucaoAnualPessoal"),
-  ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const sumario = get<Sumario>("GetSumario");
+  const mensal = get<Grafico>("GetGraficosEvolucaoMensalPessoal", { tipoModulo: poder.tipoModulo });
+  const anual = get<Grafico>("GetGraficosEvolucaoAnualPessoal");
+  const { limite } = poder;
 
   return (
     <>
       <Secao>{poder.titulo}</Secao>
-      <CartaoValor
+      <CarregarCard
+        dados={sumario}
+        className="md:col-span-4"
         titulo="Despesa com pessoal"
-        descricao={poder.descricaoValor}
-        valor={sumario?.valor}
-        ano={anoExercicio}
-        secundarios={
-          poder.consolidado && sumario
-            ? [
-                { titulo: "Aplicação per capita", valor: textoMoeda(sumario.valorPerCapita) },
-                { titulo: "População", valor: textoInteiro(sumario.populacao) },
-              ]
-            : undefined
-        }
-      />
-      {poder.limite !== undefined && (
-        <CartaoLimite
+        altura="140px"
+      >
+        {(sumario) => (
+          <CartaoValor
+            titulo="Despesa com pessoal"
+            descricao={poder.descricaoValor}
+            valor={sumario?.valor}
+            ano={anoExercicio}
+            secundarios={
+              poder.consolidado && sumario
+                ? [
+                    { titulo: "Aplicação per capita", valor: textoMoeda(sumario.valorPerCapita) },
+                    { titulo: "População", valor: textoInteiro(sumario.populacao) },
+                  ]
+                : undefined
+            }
+          />
+        )}
+      </CarregarCard>
+      {limite !== undefined && (
+        <CarregarCard
+          dados={sumario}
+          className="md:col-span-4"
           titulo="Limite da LRF"
-          descricao={poder.descricaoLimite}
-          percentual={sumario?.valorPercentual}
-          tipo="maximo"
-          limite={poder.limite}
-          alerta={poder.limite * 0.9}
-          prudencial={poder.limite * 0.95}
-          base="da RCL"
-        />
+        >
+          {(sumario) => (
+            <CartaoLimite
+              titulo="Limite da LRF"
+              descricao={poder.descricaoLimite}
+              percentual={sumario?.valorPercentual}
+              tipo="maximo"
+              limite={limite}
+              alerta={limite * 0.9}
+              prudencial={limite * 0.95}
+              base="da RCL"
+            />
+          )}
+        </CarregarCard>
       )}
-      <CartaoSerie
+      <CarregarCard
+        dados={mensal}
+        className="md:col-span-6"
         titulo="Evolução mensal da despesa"
-        descricao={DESCRICAO_MENSAL}
-        dados={mensal?.despesa}
-      />
-      <CartaoSerie
+        altura="250px"
+      >
+        {(mensal) => (
+          <CartaoSerie
+            titulo="Evolução mensal da despesa"
+            descricao={DESCRICAO_MENSAL}
+            dados={mensal?.despesa}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={mensal}
+        className="md:col-span-6"
         titulo="Evolução percentual mensal da despesa"
-        descricao={DESCRICAO_MENSAL_PERCENTUAL}
-        dados={mensal?.percentual}
-        formato="percentual"
-      />
-      <CartaoSerie
+        altura="250px"
+      >
+        {(mensal) => (
+          <CartaoSerie
+            titulo="Evolução percentual mensal da despesa"
+            descricao={DESCRICAO_MENSAL_PERCENTUAL}
+            dados={mensal?.percentual}
+            formato="percentual"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={anual}
+        className="md:col-span-6"
         titulo="Evolução anual da despesa"
-        descricao={DESCRICAO_ANUAL}
-        dados={anual?.despesa}
-      />
-      <CartaoSerie
+        altura="250px"
+      >
+        {(anual) => (
+          <CartaoSerie
+            titulo="Evolução anual da despesa"
+            descricao={DESCRICAO_ANUAL}
+            dados={anual?.despesa}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={anual}
+        className="md:col-span-6"
         titulo="Evolução percentual anual da despesa"
-        descricao={DESCRICAO_ANUAL_PERCENTUAL}
-        dados={anual?.percentual}
-        formato="percentual"
-      />
+        altura="250px"
+      >
+        {(anual) => (
+          <CartaoSerie
+            titulo="Evolução percentual anual da despesa"
+            descricao={DESCRICAO_ANUAL_PERCENTUAL}
+            dados={anual?.percentual}
+            formato="percentual"
+          />
+        )}
+      </CarregarCard>
     </>
   );
 }

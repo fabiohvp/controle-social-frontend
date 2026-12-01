@@ -7,6 +7,7 @@ import {
 } from "@/components/previdencia/previdenciaApi";
 import MoneyValue from "@/components/values/MoneyValue";
 import { SerieItem } from "@/types/Serie";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 type Total = { ano: number; valor: number; descricao: string }[];
 
@@ -32,7 +33,7 @@ const GRAFICOS_EVOLUCAO = [
 ];
 
 /** Previdência > Patrimônio. A API de patrimônio é a mesma para município e Estado (só muda a UG) */
-export default async function Patrimonio({
+export default function Patrimonio({
   esfera,
   anoExercicio,
   codigoUnidadeGestora,
@@ -44,70 +45,113 @@ export default async function Patrimonio({
       ...extras,
     });
 
-  const [[ativoTotal, passivoTotal, ativos, passivos], evolucoes] =
-    await Promise.all([
-      Promise.all([
-        get<Total>("GetComposicaoAtivoTotal", { quantidade: 0 }),
-        get<Total>("GetComposicaoPassivoTotal", { quantidade: 0 }),
-        get<SerieItem[]>("GetComposicaoAtivoSingleseries", { quantidade: 3 }),
-        get<SerieItem[]>("GetComposicaoPassivoSingleseries", { quantidade: 3 }),
-      ]),
-      Promise.all(
-        GRAFICOS_EVOLUCAO.flatMap(({ metodo }) => [
-          get<SerieItem[]>(`GetEvolucaoAnual${metodo}Singleseries`),
-          get<SerieItem[]>(`GetEvolucaoMensal${metodo}Singleseries`),
-        ])
-      ),
-    ]);
-
-  const valorAtivos = ativoTotal?.[1] ? -1 * ativoTotal[1].valor : null;
-  const valorPassivos = passivoTotal?.[1]?.valor ?? null;
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const totais = Promise.all([
+    get<Total>("GetComposicaoAtivoTotal", { quantidade: 0 }),
+    get<Total>("GetComposicaoPassivoTotal", { quantidade: 0 }),
+  ]).then(([ativoTotal, passivoTotal]) => ({
+    valorAtivos: ativoTotal?.[1] ? -1 * ativoTotal[1].valor : null,
+    valorPassivos: passivoTotal?.[1]?.valor ?? null,
+  }));
+  const ativos = get<SerieItem[]>("GetComposicaoAtivoSingleseries", { quantidade: 3 });
+  const passivos = get<SerieItem[]>("GetComposicaoPassivoSingleseries", {
+    quantidade: 3,
+  });
+  const evolucoes = GRAFICOS_EVOLUCAO.map(({ metodo }) => ({
+    anual: get<SerieItem[]>(`GetEvolucaoAnual${metodo}Singleseries`),
+    mensal: get<SerieItem[]>(`GetEvolucaoMensal${metodo}Singleseries`),
+  }));
 
   return (
     <div className="grid grid-cols-1 gap-2 lg:grid-cols-12" id="patrimonio-previdencia">
-      <PanelWithDescription
+      <CarregarCard
+        dados={totais}
         className="lg:col-span-2"
         titulo="Ativos e Passivos"
-        descricao="Totais dos recursos (ativos) e das obrigações (passivos + patrimônio líquido)."
-        bodyProps={{ className: "center flex-col gap-2 text-center" }}
+        altura="150px"
       >
-        <MoneyValue valor={valorAtivos} ano={anoExercicio} />
-        <span className="text-sm">(ativos)</span>
-        <hr className="w-full" />
-        <MoneyValue valor={valorPassivos} ano={anoExercicio} />
-        <span className="text-sm">(passivos)</span>
-      </PanelWithDescription>
-      <PanelWithDescription
+        {({ valorAtivos, valorPassivos }) => (
+          <PanelWithDescription
+            className="lg:col-span-2"
+            titulo="Ativos e Passivos"
+            descricao="Totais dos recursos (ativos) e das obrigações (passivos + patrimônio líquido)."
+            bodyProps={{ className: "center flex-col gap-2 text-center" }}
+          >
+            <MoneyValue valor={valorAtivos} ano={anoExercicio} />
+            <span className="text-sm">(ativos)</span>
+            <hr className="w-full" />
+            <MoneyValue valor={valorPassivos} ano={anoExercicio} />
+            <span className="text-sm">(passivos)</span>
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={ativos}
         className="lg:col-span-5"
         titulo="Composição dos ativos"
-        descricao="Composição dos recursos previdenciários por tipo de ativo."
+        altura="250px"
       >
-        <SingleSeriesChart dados={ativos} tipo="bar" negativoVermelho />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(ativos) => (
+          <PanelWithDescription
+            className="lg:col-span-5"
+            titulo="Composição dos ativos"
+            descricao="Composição dos recursos previdenciários por tipo de ativo."
+          >
+            <SingleSeriesChart dados={ativos} tipo="bar" negativoVermelho />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={passivos}
         className="lg:col-span-5"
         titulo="Composição dos passivos"
-        descricao="Composição das obrigações previdenciárias por tipo de passivo."
+        altura="250px"
       >
-        <SingleSeriesChart dados={passivos} tipo="bar" negativoVermelho />
-      </PanelWithDescription>
+        {(passivos) => (
+          <PanelWithDescription
+            className="lg:col-span-5"
+            titulo="Composição dos passivos"
+            descricao="Composição das obrigações previdenciárias por tipo de passivo."
+          >
+            <SingleSeriesChart dados={passivos} tipo="bar" negativoVermelho />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
       {GRAFICOS_EVOLUCAO.flatMap(({ titulo, descricao }, indice) => [
-        <PanelWithDescription
+        <CarregarCard
           key={`${titulo}-anual`}
+          dados={evolucoes[indice].anual}
           className="lg:col-span-6"
           titulo={`Evolução anual dos ${titulo}`}
-          descricao={`Evolução anual do ${descricao}`}
+          altura="250px"
         >
-          <SingleSeriesChart dados={evolucoes[indice * 2]} />
-        </PanelWithDescription>,
-        <PanelWithDescription
+          {(anual) => (
+            <PanelWithDescription
+              className="lg:col-span-6"
+              titulo={`Evolução anual dos ${titulo}`}
+              descricao={`Evolução anual do ${descricao}`}
+            >
+              <SingleSeriesChart dados={anual} />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>,
+        <CarregarCard
           key={`${titulo}-mensal`}
+          dados={evolucoes[indice].mensal}
           className="lg:col-span-6"
           titulo={`Evolução mensal dos ${titulo}`}
-          descricao={`Evolução mensal do ${descricao}`}
+          altura="250px"
         >
-          <SingleSeriesChart dados={evolucoes[indice * 2 + 1]} />
-        </PanelWithDescription>,
+          {(mensal) => (
+            <PanelWithDescription
+              className="lg:col-span-6"
+              titulo={`Evolução mensal dos ${titulo}`}
+              descricao={`Evolução mensal do ${descricao}`}
+            >
+              <SingleSeriesChart dados={mensal} />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>,
       ])}
     </div>
   );

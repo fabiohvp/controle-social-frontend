@@ -45,7 +45,7 @@ export default function AlertPanel({
   return (
     <div
       className={twMerge(
-        `border-l-4 p-2 min-h-[120px] md:max-h-full overflow-y-auto md:min-h-unset md:overflow-unset ${THEME[type].background} ${THEME[type].border} ${THEME[type].text}`,
+        `border-l-4 p-2 shrink-0 min-h-[120px] md:max-h-full overflow-y-auto md:min-h-unset md:overflow-unset ${THEME[type].background} ${THEME[type].border} ${THEME[type].text}`,
         className
       )}
       role="alert"

@@ -14,6 +14,7 @@ import { useParams, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
 	FolhaDePagamentoPageProps,
+	getUnidadeGestora,
 	generateFolhaDePagamentoUrl,
 } from "../../../routes";
 
@@ -44,18 +45,18 @@ export default function BreadcrumbFolhaDePagamentoTipoUnidadesGestoras() {
     async function fetchData() {
       const [opts, comparer] = await getUnidadesGestorasPorPoder(routeParams.poder);
       setOptions(opts);
-      setSelectedComparer(comparer);
+      setSelectedComparer(() => comparer); // função direta seria tratada como updater
     }
     fetchData();
   }, [routeParams.poder]);
 
-  if (!options.length) {
+  if (!options.length || !selectedComparer) {
     return <></>;
   }
 
   const selectedUnidadeGestora =
     options.find((ug) =>
-      selectedComparer(routeParams.unidadeGestora, ug.codigo)
+      selectedComparer(getUnidadeGestora(routeParams), ug.codigo)
     ) ?? TODOS_OPTION;
 
   return (
@@ -118,10 +119,11 @@ function BreadcrumbFolhaDePagamentoUnidadesGestoras({
     );
   }
 
-  let selectedValue = routeParams.unidadeGestora;
+  const unidadeGestora = getUnidadeGestora(routeParams);
+  let selectedValue = unidadeGestora;
   let options = [TODOS_OPTION, ...unidadesGestoras];
 
-  if (routeParams.unidadeGestora.length < 11) {
+  if (unidadeGestora.length < 11) {
     selectedValue = "todos";
   }
 

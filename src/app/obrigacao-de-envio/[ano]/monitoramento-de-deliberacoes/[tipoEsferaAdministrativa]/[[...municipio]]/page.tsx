@@ -1,3 +1,5 @@
+import CardSkeleton from "@/components/loading/CardSkeleton";
+import CarregarCard from "@/components/loading/CarregarCard";
 import DashboardLayout from "@/components/layout/dashboard/DashboardLayout";
 import { ENV } from "@/shared/env";
 import { getCodigoMunicipio, getMunicipios } from "@/shared/municipio";
@@ -68,16 +70,16 @@ export default async function Page({
   params: Promise<MonitoramentoPageProps>;
 }) {
   const resolvedParams = await params;
-  const { quantidades, totalSituacao, indicador, evolucao, providencias } =
-    await getMonitoramentoData(
-      resolvedParams.ano,
-      resolvedParams.tipoEsferaAdministrativa,
-      resolvedParams.municipio
-    );
+  // sem await: o conteúdo mostra skeletons por card até os dados chegarem
+  const dados = getMonitoramentoData(
+    resolvedParams.ano,
+    resolvedParams.tipoEsferaAdministrativa,
+    resolvedParams.municipio
+  );
   const municipio = Array.isArray(resolvedParams.municipio)
     ? resolvedParams.municipio[0]
     : resolvedParams.municipio;
-  const cumprimento =
+  const getCumprimento = (indicador: Awaited<typeof dados>["indicador"]) =>
     resolvedParams.tipoEsferaAdministrativa === "estado"
       ? { noAno: null, todosAnos: indicador?.valorEstadoTodosAnos ?? null }
       : municipio && municipio !== "todos"
@@ -96,14 +98,28 @@ export default async function Page({
       className="gap-2 p-2"
       itensBreadcrumb={BreadcrumbMonitoramento}
     >
-      <MonitoramentoConteudo
-        ano={resolvedParams.ano}
-        cumprimento={cumprimento}
-        quantidades={quantidades}
-        totalSituacao={totalSituacao}
-        evolucao={evolucao}
-        providencias={providencias}
-      />
+      <CarregarCard
+        dados={dados}
+        fallback={
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            <CardSkeleton altura="200px" />
+            <CardSkeleton altura="200px" />
+            <CardSkeleton altura="250px" className="md:col-span-2" />
+            <CardSkeleton altura="300px" className="md:col-span-2" />
+          </div>
+        }
+      >
+        {({ quantidades, totalSituacao, indicador, evolucao, providencias }) => (
+          <MonitoramentoConteudo
+            ano={resolvedParams.ano}
+            cumprimento={getCumprimento(indicador)}
+            quantidades={quantidades}
+            totalSituacao={totalSituacao}
+            evolucao={evolucao}
+            providencias={providencias}
+          />
+        )}
+      </CarregarCard>
     </DashboardLayout>
   );
 }

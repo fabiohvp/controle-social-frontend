@@ -19,6 +19,7 @@ import { getDadosApiEsfera } from "@/shared/esfera";
 import { isInstituto } from "@/shared/previdencia";
 import { COLOR } from "@/theme/colors";
 import { MultiSerie, SerieItem } from "@/types/Serie";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 const CORES_COMPOSICAO = COLOR.padraoRange;
 
@@ -52,7 +53,7 @@ type Props = PrevidenciaProps & {
  * Previdência > Receitas (site oficial: Receita de previdência). Igual para
  * município e Estado: só muda o controller, resolvido por `esfera.tipo`.
  */
-export default async function Receitas(props: Props) {
+export default function Receitas(props: Props) {
   const { esfera, anoExercicio, codigoUnidadeGestora, segregacaoMassa } = props;
   const ug = (recurso: string) =>
     getDadosUnidadeGestora<SerieItem[]>(props, recurso);
@@ -64,47 +65,45 @@ export default async function Receitas(props: Props) {
       codigoUnidadeGestora,
     });
 
-  const [
-    resultado,
-    composicao,
-    receitaXDespesa,
-    evolucaoComposicao,
-    etiquetasApi,
-    evolucaoAnual,
-    receitaAnual,
-    evolucaoMensal,
-    percentualAporte,
-    aporteXRcl,
-    aliquotas,
-    treemap,
-  ] = await Promise.all([
-    ug("ReceitaDespesa/GetResultadoOrcamentarioPorUnidadeGestoraSingleseries"),
-    getDadosPrevidenciaReceitaDespesa<Composicao>(
-      props,
-      "Receita/GetValoresComposicaoPrevidencia"
-    ),
-    ug("ReceitaDespesa/GetReceitaXDespesaPorUnidadeGestoraBarrasHorizontais"),
-    getDadosPrevidenciaReceitaDespesa<MultiSerie>(
-      props,
-      "Receita/GetValoresComposicaoPrevidenciaUltimos5AnosMultiseries"
-    ),
-    getDadosApiEtiquetas(props),
-    ugMulti(
-      "ReceitaDespesa/GetEvolucaoAnualResultadoOrcamentarioPorUnidadeGestoraMultiseries"
-    ),
-    ug("Receita/GetEvolucaoAnualReceitaArrecadadaPorUnidadeGestoraSingleseries"),
-    ugMulti("ReceitaDespesa/GetEvolucaoMensalReceitaDespesaMultiseries"),
-    patrimonio<SerieItem[]>("GetEvolucaoAnualAporteSobreRCLAjustadaSingleseries"),
-    patrimonio<MultiSerie>("GetEvolucaoAnualAporteERCLAjustadaMultiseries"),
-    getDadosPrevidencia<MultiSerie>(
-      "PrevidenciaAliquota/GetEvolucaoAliquotasMultiseries",
-      { anoExercicio, codigoUnidadeGestora }
-    ),
-    getDadosUnidadeGestora<NoTreemap[]>(
-      props,
-      "Receita/GetTreemapReceitaArrecadadaPorClassificacaoNatureza"
-    ),
-  ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const resultado = ug(
+    "ReceitaDespesa/GetResultadoOrcamentarioPorUnidadeGestoraSingleseries"
+  );
+  const itensComposicao = getDadosPrevidenciaReceitaDespesa<Composicao>(
+    props,
+    "Receita/GetValoresComposicaoPrevidencia"
+  ).then(getComposicaoPercentual);
+  const receitaXDespesa = ug(
+    "ReceitaDespesa/GetReceitaXDespesaPorUnidadeGestoraBarrasHorizontais"
+  );
+  const evolucaoComposicao = getDadosPrevidenciaReceitaDespesa<MultiSerie>(
+    props,
+    "Receita/GetValoresComposicaoPrevidenciaUltimos5AnosMultiseries"
+  );
+  const etiquetas = getDadosApiEtiquetas(props);
+  const evolucaoAnual = ugMulti(
+    "ReceitaDespesa/GetEvolucaoAnualResultadoOrcamentarioPorUnidadeGestoraMultiseries"
+  );
+  const receitaAnual = ug(
+    "Receita/GetEvolucaoAnualReceitaArrecadadaPorUnidadeGestoraSingleseries"
+  );
+  const evolucaoMensal = ugMulti(
+    "ReceitaDespesa/GetEvolucaoMensalReceitaDespesaMultiseries"
+  );
+  const percentualAporte = patrimonio<SerieItem[]>(
+    "GetEvolucaoAnualAporteSobreRCLAjustadaSingleseries"
+  );
+  const aporteXRcl = patrimonio<MultiSerie>(
+    "GetEvolucaoAnualAporteERCLAjustadaMultiseries"
+  );
+  const aliquotas = getDadosPrevidencia<MultiSerie>(
+    "PrevidenciaAliquota/GetEvolucaoAliquotasMultiseries",
+    { anoExercicio, codigoUnidadeGestora }
+  );
+  const treemap = getDadosUnidadeGestora<NoTreemap[]>(
+    props,
+    "Receita/GetTreemapReceitaArrecadadaPorClassificacaoNatureza"
+  );
 
   // com segregação de massa, o aporte do ente ao instituto são "transferências recebidas"
   const mudaDescricao =
@@ -124,141 +123,242 @@ export default async function Receitas(props: Props) {
     ? "Percentual das transferências recebidas sobre a RCL ajustada."
     : "Percentual do aporte financeiro sobre a RCL ajustada.";
 
-  const etiquetas = etiquetasApi.map((etiqueta) => ({
-    titulo: etiqueta.titulo,
-    valor: etiqueta.valor,
-  }));
-  const itensComposicao = getComposicaoPercentual(composicao);
-
   return (
     <div className="grid grid-cols-1 gap-2 lg:grid-cols-12" id="receitas-previdencia">
-      <PanelWithDescription
+      <CarregarCard
+        dados={resultado}
         className="lg:col-span-4"
         titulo="Resultado Orçamentário"
-        descricao="Comparativo entre receitas arrecadas e despesas executadas, revelando o resultado orçamentário."
+        altura="250px"
       >
-        <SingleSeriesChart dados={resultado} tipo="bar" negativoVermelho />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(resultado) => (
+          <PanelWithDescription
+            className="lg:col-span-4"
+            titulo="Resultado Orçamentário"
+            descricao="Comparativo entre receitas arrecadas e despesas executadas, revelando o resultado orçamentário."
+          >
+            <SingleSeriesChart dados={resultado} tipo="bar" negativoVermelho />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={itensComposicao}
         className="lg:col-span-4"
         titulo="Composição da Receita Arrecadada"
-        descricao="Distribuição das receitas orçamentárias por origem, indicando a capacidade de constituição de receitas patrimoniais por meio da capitalização de investimentos do Fundo Previdenciário."
+        altura="260px"
       >
-        {itensComposicao.length ? (
-          <DoughnutChart
-            colors={CORES_COMPOSICAO}
-            items={itensComposicao}
-            label={{
-              fontSize: 12,
-              fontWeight: "normal",
-              formatter: "{c}%",
-              position: "outer",
-            }}
-            legend={{ bottom: 0, left: "center", orient: "horizontal" }}
-            style={{ height: "260px" }}
-          />
-        ) : (
-          <NoDataChart />
+        {(itensComposicao) => (
+          <PanelWithDescription
+            className="lg:col-span-4"
+            titulo="Composição da Receita Arrecadada"
+            descricao="Distribuição das receitas orçamentárias por origem, indicando a capacidade de constituição de receitas patrimoniais por meio da capitalização de investimentos do Fundo Previdenciário."
+          >
+            {itensComposicao.length ? (
+              <DoughnutChart
+                colors={CORES_COMPOSICAO}
+                items={itensComposicao}
+                label={{
+                  fontSize: 12,
+                  fontWeight: "normal",
+                  formatter: "{c}%",
+                  position: "outer",
+                }}
+                legend={{ bottom: 0, left: "center", orient: "horizontal" }}
+                style={{ height: "260px" }}
+              />
+            ) : (
+              <NoDataChart />
+            )}
+          </PanelWithDescription>
         )}
-      </PanelWithDescription>
-      <PanelWithDescription
+      </CarregarCard>
+      <CarregarCard
+        dados={receitaXDespesa}
         className="lg:col-span-4"
         titulo="Receitas X Despesas"
-        descricao="Comparativo entre as receitas e despesas do município."
+        altura="250px"
       >
-        <SingleSeriesChart
-          dados={receitaXDespesa}
-          tipo="bar"
-          coresItens={receitaXDespesa?.map((item) =>
-            /despesa/i.test(item.nome ?? "") ? COLOR.despesa : COLOR.receita
-          )}
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(receitaXDespesa) => (
+          <PanelWithDescription
+            className="lg:col-span-4"
+            titulo="Receitas X Despesas"
+            descricao="Comparativo entre as receitas e despesas do município."
+          >
+            <SingleSeriesChart
+              dados={receitaXDespesa}
+              tipo="bar"
+              coresItens={receitaXDespesa?.map((item) =>
+                /despesa/i.test(item.nome ?? "") ? COLOR.despesa : COLOR.receita
+              )}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={evolucaoComposicao}
         className="lg:col-span-12"
         titulo="Evolução anual da composição da Receita"
-        descricao="Evolução da receita arrecada, por origem."
+        altura="250px"
       >
-        <MultiSeriesChart dados={evolucaoComposicao} />
-      </PanelWithDescription>
-      <div className="lg:col-span-12">
-        <Etiquetas
-          titulo="Receitas próprias do Município em destaque"
-          descricao="Destaque das mais relevantes receitas arrecadadas pelo próprio Município."
-          anoExercicio={anoExercicio}
-          etiquetas={etiquetas}
-        />
-      </div>
-      <PanelWithDescription
+        {(evolucaoComposicao) => (
+          <PanelWithDescription
+            className="lg:col-span-12"
+            titulo="Evolução anual da composição da Receita"
+            descricao="Evolução da receita arrecada, por origem."
+          >
+            <MultiSeriesChart dados={evolucaoComposicao} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={etiquetas}
+        className="lg:col-span-12"
+        altura="120px"
+      >
+        {(etiquetas) => (
+          <div className="lg:col-span-12">
+            <Etiquetas
+              titulo="Receitas próprias do Município em destaque"
+              descricao="Destaque das mais relevantes receitas arrecadadas pelo próprio Município."
+              anoExercicio={anoExercicio}
+              etiquetas={etiquetas}
+            />
+          </div>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={evolucaoAnual}
         className="lg:col-span-7"
         titulo="Evolução anual da Receita"
-        descricao="Evolução anual do resultado orçamentário, apurado por meio da correlação entre receitas arrecadadas e despesas executadas, revelando superávit ou déficit orçamentário no exercício. No período de janeiro a novembro a despesa executada refere-se às despesas liquidadas no período, enquanto que em dezembro trata-se do total de despesa empenhada no ano."
+        altura="250px"
       >
-        <MultiSeriesChart dados={evolucaoAnual} />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(evolucaoAnual) => (
+          <PanelWithDescription
+            className="lg:col-span-7"
+            titulo="Evolução anual da Receita"
+            descricao="Evolução anual do resultado orçamentário, apurado por meio da correlação entre receitas arrecadadas e despesas executadas, revelando superávit ou déficit orçamentário no exercício. No período de janeiro a novembro a despesa executada refere-se às despesas liquidadas no período, enquanto que em dezembro trata-se do total de despesa empenhada no ano."
+          >
+            <MultiSeriesChart dados={evolucaoAnual} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={receitaAnual}
         className="lg:col-span-5"
         titulo="Arrecadação comparada ao ano anterior"
-        descricao="Indicador apurado com base na relação entre a receita arrecadada no exercício e a receita arrecadada no exercício anterior."
+        altura="250px"
       >
-        <SingleSeriesChart
-          dados={getComparacaoAnual(receitaAnual)}
-          formato="percentual"
-          tipo="bar"
-          negativoVermelho
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(receitaAnual) => (
+          <PanelWithDescription
+            className="lg:col-span-5"
+            titulo="Arrecadação comparada ao ano anterior"
+            descricao="Indicador apurado com base na relação entre a receita arrecadada no exercício e a receita arrecadada no exercício anterior."
+          >
+            <SingleSeriesChart
+              dados={getComparacaoAnual(receitaAnual)}
+              formato="percentual"
+              tipo="bar"
+              negativoVermelho
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={evolucaoMensal}
         className="lg:col-span-12"
         titulo="Evolução mensal da receita"
-        descricao="Possibilita comparar os gastos realizados com o montante arrecadado no mês e identificar a ocorrência de déficit (despesa maior que receita) ou superávit (receita maior que a despesa)."
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={evolucaoMensal}
-          tipos={["line", "bar", "bar", "bar"]}
-          corrigirIpca={anoExercicio}
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(evolucaoMensal) => (
+          <PanelWithDescription
+            className="lg:col-span-12"
+            titulo="Evolução mensal da receita"
+            descricao="Possibilita comparar os gastos realizados com o montante arrecadado no mês e identificar a ocorrência de déficit (despesa maior que receita) ou superávit (receita maior que a despesa)."
+          >
+            <MultiSeriesChart
+              dados={evolucaoMensal}
+              tipos={["line", "bar", "bar", "bar"]}
+              corrigirIpca={anoExercicio}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={percentualAporte}
         className="lg:col-span-6"
         titulo={tituloPercentualAporte}
-        descricao={descricaoPercentualAporte}
+        altura="250px"
       >
-        <SingleSeriesChart dados={percentualAporte} formato="percentual" />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(percentualAporte) => (
+          <PanelWithDescription
+            className="lg:col-span-6"
+            titulo={tituloPercentualAporte}
+            descricao={descricaoPercentualAporte}
+          >
+            <SingleSeriesChart dados={percentualAporte} formato="percentual" />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={aporteXRcl}
         className="lg:col-span-6"
         titulo={tituloAporteXRcl}
-        descricao={descricaoAporteXRcl}
+        altura="250px"
       >
-        <MultiSeriesChart dados={aporteXRcl} tipos={["line", "line"]} />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(aporteXRcl) => (
+          <PanelWithDescription
+            className="lg:col-span-6"
+            titulo={tituloAporteXRcl}
+            descricao={descricaoAporteXRcl}
+          >
+            <MultiSeriesChart dados={aporteXRcl} tipos={["line", "line"]} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={aliquotas}
         className="lg:col-span-12"
         titulo="Evolução de alíquotas"
-        descricao={
-          <>
-            Atualmente a fonte de dados são as remessas do CidadES.
-            <br />
-            Havendo escalonamento de alíquotas por salário, o gráfico exibe um
-            ponto principal; passe o mouse sobre ele para detalhar os outros
-            valores.
-          </>
-        }
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={aliquotas}
-          formato="percentual"
-          tipos={["line", "line", "line"]}
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(aliquotas) => (
+          <PanelWithDescription
+            className="lg:col-span-12"
+            titulo="Evolução de alíquotas"
+            descricao={
+              <>
+                Atualmente a fonte de dados são as remessas do CidadES.
+                <br />
+                Havendo escalonamento de alíquotas por salário, o gráfico exibe um
+                ponto principal; passe o mouse sobre ele para detalhar os outros
+                valores.
+              </>
+            }
+          >
+            <MultiSeriesChart
+              dados={aliquotas}
+              formato="percentual"
+              tipos={["line", "line", "line"]}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={treemap}
         className="lg:col-span-12"
         titulo="Receitas arrecadadas por natureza"
-        descricao="Representa de forma espacial a distribuição dos valores das receitas arrecadadas por natureza. Cada retângulo tem área proporcional ao valor do dado."
+        altura="350px"
       >
-        <PrevidenciaTreemap dados={treemap} ano={anoExercicio} />
-      </PanelWithDescription>
+        {(treemap) => (
+          <PanelWithDescription
+            className="lg:col-span-12"
+            titulo="Receitas arrecadadas por natureza"
+            descricao="Representa de forma espacial a distribuição dos valores das receitas arrecadadas por natureza. Cada retângulo tem área proporcional ao valor do dado."
+          >
+            <PrevidenciaTreemap dados={treemap} ano={anoExercicio} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
     </div>
   );
 }

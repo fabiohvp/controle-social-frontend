@@ -1,4 +1,5 @@
 import MapaEsChart from "@/components/charts/MapaEsChart";
+import Image from "next/image";
 import { twMerge } from "tailwind-merge";
 import LinksWidgets from "./LinksWidgets";
 
@@ -10,7 +11,7 @@ export default function PainelWidget(props: Props) {
   return (
     <div
       className={twMerge(
-        "grid grid-cols-[77%_auto] xl:grid-cols-[70%_auto]",
+        "grid grid-cols-[9fr_3fr] gap-x-[30px]",
         props.className
       )}
     >
@@ -19,7 +20,7 @@ export default function PainelWidget(props: Props) {
           Painel de Controle: a sua ferramenta de fiscalização dos órgãos
           públicos capixabas
         </h2>
-        <p className="gray-dark text-xl mt-2">
+        <p className="text-[#777] text-xl mt-2">
           Mais de 200 painéis interativos com indicadores e gráficos
           atualizados
         </p>
@@ -30,8 +31,25 @@ export default function PainelWidget(props: Props) {
           recurso público.
         </p>
       </div>
-      <div className="flex justify-center">
-        <MapaEsChart />
+      <div className="relative" style={{ containerType: "size" }}>
+        <div className="absolute inset-0">
+          <MapaEsChart />
+        </div>
+        {/* posição relativa ao mapa, igual ao painel original */}
+        <Image
+          alt=""
+          className="absolute"
+          height={230}
+          src="/images/person-mapa.png"
+          style={{
+            height: 230,
+            width: "auto",
+            inset:
+              "calc(50% + (0.215 * min(100cqh, 162.8cqw))) auto auto calc(50% + (0.25 * min(100cqw, 61.4cqh)))",
+            transform: "translate(-4.5%, -2.6%)",
+          }}
+          width={89}
+        />
       </div>
     </div>
   );

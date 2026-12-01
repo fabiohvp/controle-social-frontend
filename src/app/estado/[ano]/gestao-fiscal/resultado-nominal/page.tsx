@@ -8,6 +8,7 @@ import {
   CartaoValor,
   Pagina,
 } from "../../_gestao/Cartoes";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 /* Site oficial: Estado > Gestão fiscal > Resultado nominal (ResultadoNominal) */
 
@@ -21,13 +22,11 @@ export default async function Page({
   const get = <T,>(metodo: string) =>
     getDadosEstado<T>(anoExercicio, `MetasFiscais/${metodo}`);
 
-  const [resultado, comparativo, evolucaoAnual, evolucaoMensal] =
-    await Promise.all([
-      get<{ valor: number }>("GetResultadoNominal"),
-      get<SerieItem[]>("GetSumarioReceitaDespesaNominal"),
-      get<MultiSerie>("GetEvolucaoAnualResultadoNominal"),
-      get<SerieItem[]>("GetEvolucaoMensalResultadoNominal"),
-    ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const resultado = get<{ valor: number }>("GetResultadoNominal");
+  const comparativo = get<SerieItem[]>("GetSumarioReceitaDespesaNominal");
+  const evolucaoAnual = get<MultiSerie>("GetEvolucaoAnualResultadoNominal");
+  const evolucaoMensal = get<SerieItem[]>("GetEvolucaoMensalResultadoNominal");
 
   return (
     <Pagina>
@@ -42,38 +41,74 @@ export default async function Page({
           da própria STN.
         </Aviso>
       )}
-      <CartaoValor
-        largura={3}
+      <CarregarCard
+        dados={resultado}
+        className="md:col-span-3"
         titulo="Resultado nominal"
-        descricao="Resultado nominal no mês atual."
-        valor={resultado?.valor}
-        ano={anoExercicio}
-      />
-      <CartaoSerie
-        largura={9}
-        titulo="Resultado nominal"
-        descricao="O gráfico compara o Resultado Primário apresentado com a Meta Fiscal prevista na LDO."
+        altura="140px"
+      >
+        {(resultado) => (
+          <CartaoValor
+            largura={3}
+            titulo="Resultado nominal"
+            descricao="Resultado nominal no mês atual."
+            valor={resultado?.valor}
+            ano={anoExercicio}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
         dados={comparativo}
-        tipo="bar"
-        negativoVermelho
-      />
-      <CartaoMulti
-        largura={12}
-        titulo="Evolução anual"
-        cores={["#607D8B", "#CEDEE5"]}
-        descricao="Evolução do Resultado nominal dos últimos 5 anos"
+        className="md:col-span-9"
+        titulo="Resultado nominal"
+        altura="250px"
+      >
+        {(comparativo) => (
+          <CartaoSerie
+            largura={9}
+            titulo="Resultado nominal"
+            descricao="O gráfico compara o Resultado Primário apresentado com a Meta Fiscal prevista na LDO."
+            dados={comparativo}
+            tipo="bar"
+            negativoVermelho
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
         dados={evolucaoAnual}
-        tipos={["line", "line"]}
-      />
-      <CartaoSerie
-        largura={12}
-        titulo="Evolução mensal - Resultado nominal"
-        cor="#3D4C57"
-        descricao="O gráfico demonstra o comportamento do resultado primário durante o exercício."
+        className="md:col-span-12"
+        titulo="Evolução anual"
+        altura="250px"
+      >
+        {(evolucaoAnual) => (
+          <CartaoMulti
+            largura={12}
+            titulo="Evolução anual"
+            cores={["#607D8B", "#CEDEE5"]}
+            descricao="Evolução do Resultado nominal dos últimos 5 anos"
+            dados={evolucaoAnual}
+            tipos={["line", "line"]}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
         dados={evolucaoMensal}
-        tipo="bar"
-        negativoVermelho
-      />
+        className="md:col-span-12"
+        titulo="Evolução mensal - Resultado nominal"
+        altura="250px"
+      >
+        {(evolucaoMensal) => (
+          <CartaoSerie
+            largura={12}
+            titulo="Evolução mensal - Resultado nominal"
+            cor="#3D4C57"
+            descricao="O gráfico demonstra o comportamento do resultado primário durante o exercício."
+            dados={evolucaoMensal}
+            tipo="bar"
+            negativoVermelho
+          />
+        )}
+      </CarregarCard>
     </Pagina>
   );
 }

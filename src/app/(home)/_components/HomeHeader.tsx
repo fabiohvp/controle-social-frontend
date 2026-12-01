@@ -1,3 +1,5 @@
+import SearchButton from "@/components/search/SearchButton";
+import SearchDialog from "@/components/search/SearchDialog";
 import Image from "next/image";
 import Link from "next/link";
 import HeaderFixedButtons from "../../../components/layout/HeaderFixedButtons";
@@ -14,7 +16,11 @@ export default function HomeHeader() {
           priority
         />
       </Link>
-      <HeaderFixedButtons />
+      <div className="flex items-center gap-3">
+        <SearchButton className="font-semibold text-blue-dark" />
+        <HeaderFixedButtons />
+      </div>
+      <SearchDialog />
     </>
   );
 }

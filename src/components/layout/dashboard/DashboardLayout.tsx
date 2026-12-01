@@ -1,5 +1,4 @@
 import IpcaButton from "@/components/buttons/ipca/IpcaButton";
-import LoadingPage from "@/components/loading/LoadingPage";
 import Sidebar from "@/components/sidebar/Sidebar";
 import { ElementType, ReactNode, Suspense } from "react";
 import { twMerge } from "tailwind-merge";
@@ -42,8 +41,9 @@ export default function DashboardLayout(props: Props) {
           </DashboardHeaderSubmenu>
         )}
       </header>
-      <main className="grid">
-        <div className="basis-full flex">
+      <main className="grid min-w-0">
+        {/* altura fixa: a sidebar não pode passar da tela, senão a janela rola e o header some */}
+        <div className="basis-full flex min-w-0" style={{ height: maxHeightContent }}>
           {props.barraLateral && (
             <Sidebar>
               <props.barraLateral />
@@ -51,12 +51,13 @@ export default function DashboardLayout(props: Props) {
           )}
           <div
             className={twMerge(
-              "basis-full flex flex-col overflow-y-auto text-gray-dark",
+              "basis-full min-w-0 flex flex-col overflow-y-auto text-gray-dark",
               props.className
             )}
             style={{ height: maxHeightContent }}
           >
-            <Suspense fallback={<LoadingPage />}>{props.children}</Suspense>
+            {/* sem fallback de página: cada card mostra o próprio skeleton */}
+            <Suspense fallback={null}>{props.children}</Suspense>
             {props.exibirFooter !== false && <DashboardFooter />}
           </div>
         </div>

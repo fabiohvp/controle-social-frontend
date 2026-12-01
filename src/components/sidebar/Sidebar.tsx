@@ -42,7 +42,7 @@ export default function Sidebar(props: Props) {
   return (
     <SidebarList
       className={twMerge(
-        `bg-sidebar-bg grow-0 h-screen overflow-y-auto py-1 shrink-0 text-sidebar-text hidden md:block ${width}`,
+        `bg-sidebar-bg grow-0 h-full overflow-y-auto py-1 shrink-0 text-sidebar-text hidden md:block ${width}`,
         props.className
       )}
       style={{

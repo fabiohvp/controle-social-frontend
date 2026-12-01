@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import { EstadoPageProps } from "@/app/estado/[ano]/routes";
 import { MultiSerie } from "@/types/Serie";
 import { ReactNode } from "react";
@@ -31,27 +32,16 @@ export default async function Page({
       tipoFonteReduzida,
     });
 
-  const [
-    executivoOrdinarios,
-    executivoSaude,
-    executivoEducacao,
-    executivoDemais,
-    judiciario,
-    assembleia,
-    ministerioPublico,
-    tribunalContas,
-    defensoriaPublica,
-  ] = await Promise.all([
-    get("E", "O"),
-    get("E", "S"),
-    get("E", "E"),
-    get("E", "D"),
-    get("J", ""),
-    get("L", ""),
-    get("M", ""),
-    get("T", ""),
-    get("D", ""),
-  ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const executivoOrdinarios = get("E", "O");
+  const executivoSaude = get("E", "S");
+  const executivoEducacao = get("E", "E");
+  const executivoDemais = get("E", "D");
+  const judiciario = get("J", "");
+  const assembleia = get("L", "");
+  const ministerioPublico = get("M", "");
+  const tribunalContas = get("T", "");
+  const defensoriaPublica = get("D", "");
 
   const observacaoAporteIncluido =
     anoExercicio < 2021
@@ -65,16 +55,20 @@ export default async function Page({
   const grafico = (
     titulo: string,
     descricao: ReactNode,
-    dados: MultiSerie | null
+    dados: Promise<MultiSerie | null>
   ) => (
-    <CartaoMulti
-      largura={12}
-      titulo={titulo}
-      descricao={descricao}
-      dados={dados}
-      tipos={TIPOS_LINHA}
-      corrigirIpca={anoExercicio}
-    />
+    <CarregarCard dados={dados} className="md:col-span-12" titulo={titulo} altura="250px">
+      {(dados) => (
+        <CartaoMulti
+          largura={12}
+          titulo={titulo}
+          descricao={descricao}
+          dados={dados}
+          tipos={TIPOS_LINHA}
+          corrigirIpca={anoExercicio}
+        />
+      )}
+    </CarregarCard>
   );
 
   return (

@@ -17,6 +17,27 @@ export const PAGINAS_SEM_FILTROS = [
   "vantagens-descontos",
 ];
 
+/** Páginas do painel de Pessoal; usadas na sidebar e no breadcrumb */
+export const PAGINAS_FOLHA_DE_PAGAMENTO = [
+  { slug: "visao-geral", titulo: "Visão geral" },
+  { slug: "ativos", titulo: "Ativos" },
+  { slug: "beneficiarios", titulo: "Beneficiários" },
+  { slug: "estagiarios", titulo: "Estagiários" },
+  { slug: "vantagens-descontos", titulo: "Vantagens e descontos" },
+  { slug: "afastamento", titulo: "Afastamento" },
+  { slug: "ingressos-desligamentos", titulo: "Ingressos e desligamentos" },
+  { slug: "consulta-vinculo", titulo: "Consulta de vínculo" },
+];
+
+/** Catch-all `[[...unidadeGestora]]` chega como string[] (ou undefined) via useParams */
+export function getUnidadeGestora({
+  unidadeGestora,
+}: {
+  unidadeGestora?: string | string[];
+}) {
+  return (Array.isArray(unidadeGestora) ? unidadeGestora[0] : unidadeGestora) ?? "";
+}
+
 export function generateFolhaDePagamentoUrl({
   ano,
   mes,
@@ -31,7 +52,7 @@ export function generateFolhaDePagamentoUrl({
     return `/folha-de-pagamento/${pagina}`;
   }
   const baseUrl = `/folha-de-pagamento/${poder ?? "todos"}/${ano ?? ANO_CORRENTE}`;
-  return `${baseUrl}/${mes ?? 1}/${pagina}/${unidadeGestora ?? ""}`;
+  return `${baseUrl}/${mes ?? 1}/${pagina}/${getUnidadeGestora({ unidadeGestora })}`;
 }
 
 export function getPagina(pathname: string) {

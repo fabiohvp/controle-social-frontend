@@ -7,6 +7,7 @@ import { EsferaProps, getDadosApiEsfera } from "@/shared/esfera";
 import { COLOR } from "@/theme/colors";
 import { MultiSerie } from "@/types/Serie";
 import AvisoPagina from "../_comum/AvisoPagina";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 type ValorDeficit = {
   anoExercicio: number;
@@ -102,142 +103,185 @@ function linhasDemonstrativo(t: TabelaDeficit): LinhaDemonstrativo[] {
   return linhas;
 }
 
-export default async function SuperavitDeficit({
+export default function SuperavitDeficit({
   esfera,
   anoExercicio,
 }: EsferaProps) {
   const get = <T,>(recurso: string) =>
     getDadosApiEsfera<T>(esfera, anoExercicio, `BalancoPatrimonial/${recurso}`);
 
-  const [sumario, vinculadoLivre, composicaoVinculado, evolucaoAnual, tabela] =
-    await Promise.all([
-      get<ValorDeficit>("GetValorDeficitSuperavit"),
-      get<ItemPizza[]>("GetValorDeficitSuperavitVinculadoLivre"),
-      get<ItemPizza[]>("GetValorComposicaoVinculado"),
-      get<MultiSerie>("GetEvolucaoAnualDeficitSuperavit"),
-      get<TabelaDeficit>("GetTabelaDeficitSuperavit"),
-    ]);
-
-  const saldo = sumario?.saldoFinal ?? 0;
-  const isSuperavit = saldo >= 0;
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const sumario = get<ValorDeficit>("GetValorDeficitSuperavit");
+  const vinculadoLivre = get<ItemPizza[]>("GetValorDeficitSuperavitVinculadoLivre");
+  const composicaoVinculado = get<ItemPizza[]>("GetValorComposicaoVinculado");
+  const evolucaoAnual = get<MultiSerie>("GetEvolucaoAnualDeficitSuperavit");
+  const tabela = get<TabelaDeficit>("GetTabelaDeficitSuperavit");
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-      <PanelWithDescription
+      <CarregarCard
+        dados={sumario}
         className="md:col-span-4"
         titulo="Superávit/déficit financeiro"
-        descricao="O superávit financeiro ocorre quando a diferença entre o ativo financeiro e o passivo financeiro é positiva; quando é negativa fica caracterizado o déficit financeiro."
       >
-        <div className="flex flex-col items-center justify-center p-4 text-center">
-          <span className="text-sm font-semibold uppercase text-gray-500">
-            {isSuperavit ? "Superávit Apurado" : "Déficit Apurado"}
-          </span>
-          <span
-            className={`text-2xl font-bold mt-2 ${
-              isSuperavit ? "text-green-600" : "text-red-600"
-            }`}
+        {(sumario) => {
+          const saldo = sumario?.saldoFinal ?? 0;
+          const isSuperavit = saldo >= 0;
+          return (
+          <PanelWithDescription
+            className="md:col-span-4"
+            titulo="Superávit/déficit financeiro"
+            descricao="O superávit financeiro ocorre quando a diferença entre o ativo financeiro e o passivo financeiro é positiva; quando é negativa fica caracterizado o déficit financeiro."
           >
-            {formatCurrency(saldo)}
-          </span>
-          {sumario?.valor !== undefined && sumario?.valor !== null && (
-            <span className="text-xs text-gray-500 mt-1">
-              Relação com a RCL: {formatPercent(sumario.valor)}
-            </span>
-          )}
-          {sumario?.saldoFinalExercicioAnterior !== undefined && (
-            <div className="mt-4 pt-3 border-t w-full text-xs text-gray-600 flex justify-between">
-              <span>Ano Anterior</span>
-              <strong
-                className={
-                  sumario.saldoFinalExercicioAnterior >= 0
-                    ? "text-gray-800"
-                    : "text-red-600"
-                }
+            <div className="flex flex-col items-center justify-center p-4 text-center">
+              <span className="text-sm font-semibold uppercase text-gray-500">
+                {isSuperavit ? "Superávit Apurado" : "Déficit Apurado"}
+              </span>
+              <span
+                className={`text-2xl font-bold mt-2 ${
+                  isSuperavit ? "text-green-600" : "text-red-600"
+                }`}
               >
-                {formatCurrency(sumario.saldoFinalExercicioAnterior)}
-              </strong>
+                {formatCurrency(saldo)}
+              </span>
+              {sumario?.valor !== undefined && sumario?.valor !== null && (
+                <span className="text-xs text-gray-500 mt-1">
+                  Relação com a RCL: {formatPercent(sumario.valor)}
+                </span>
+              )}
+              {sumario?.saldoFinalExercicioAnterior !== undefined && (
+                <div className="mt-4 pt-3 border-t w-full text-xs text-gray-600 flex justify-between">
+                  <span>Ano Anterior</span>
+                  <strong
+                    className={
+                      sumario.saldoFinalExercicioAnterior >= 0
+                        ? "text-gray-800"
+                        : "text-red-600"
+                    }
+                  >
+                    {formatCurrency(sumario.saldoFinalExercicioAnterior)}
+                  </strong>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </PanelWithDescription>
+          </PanelWithDescription>
+          );
+        }}
+      </CarregarCard>
 
-      <PanelWithDescription
+      <CarregarCard
+        dados={vinculadoLivre}
         className="md:col-span-4"
         titulo="Vinculação dos recursos"
-        descricao="Distribuição do resultado financeiro apurado entre fontes de recursos vinculados e recursos livres (não vinculados)."
+        altura="240px"
       >
-        {vinculadoLivre?.length ? (
-          <DoughnutChart
-            items={vinculadoLivre}
-            colors={COLOR.padraoRange}
-            style={{ height: "240px" }}
-          />
-        ) : (
-          <NoDataChart />
+        {(vinculadoLivre) => (
+          <PanelWithDescription
+            className="md:col-span-4"
+            titulo="Vinculação dos recursos"
+            descricao="Distribuição do resultado financeiro apurado entre fontes de recursos vinculados e recursos livres (não vinculados)."
+          >
+            {vinculadoLivre?.length ? (
+              <DoughnutChart
+                items={vinculadoLivre}
+                colors={COLOR.padraoRange}
+                style={{ height: "240px" }}
+              />
+            ) : (
+              <NoDataChart />
+            )}
+          </PanelWithDescription>
         )}
-      </PanelWithDescription>
+      </CarregarCard>
 
-      <PanelWithDescription
+      <CarregarCard
+        dados={composicaoVinculado}
         className="md:col-span-4"
         titulo="Composição dos recursos vinculados"
-        descricao="Abertura por destinação dos recursos vinculados (Educação, Saúde, RPPS, Assistência, etc.)."
+        altura="240px"
       >
-        {composicaoVinculado?.length ? (
-          <DoughnutChart
-            items={composicaoVinculado}
-            colors={COLOR.padraoRange}
-            style={{ height: "240px" }}
-          />
-        ) : (
-          <NoDataChart />
+        {(composicaoVinculado) => (
+          <PanelWithDescription
+            className="md:col-span-4"
+            titulo="Composição dos recursos vinculados"
+            descricao="Abertura por destinação dos recursos vinculados (Educação, Saúde, RPPS, Assistência, etc.)."
+          >
+            {composicaoVinculado?.length ? (
+              <DoughnutChart
+                items={composicaoVinculado}
+                colors={COLOR.padraoRange}
+                style={{ height: "240px" }}
+              />
+            ) : (
+              <NoDataChart />
+            )}
+          </PanelWithDescription>
         )}
-      </PanelWithDescription>
+      </CarregarCard>
 
-      <PanelWithDescription
+      <CarregarCard
+        dados={evolucaoAnual}
         className="md:col-span-12"
         titulo="Evolução anual do superávit/déficit"
-        descricao="Possibilita observar a evolução do superávit/déficit."
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={evolucaoAnual}
-          tipos={["bar", "bar", "line"]}
-          cores={["#636F78", "#607D8B", "#3D4C57"]}
-        />
-      </PanelWithDescription>
+        {(evolucaoAnual) => (
+          <PanelWithDescription
+            className="md:col-span-12"
+            titulo="Evolução anual do superávit/déficit"
+            descricao="Possibilita observar a evolução do superávit/déficit."
+          >
+            <MultiSeriesChart
+              dados={evolucaoAnual}
+              tipos={["bar", "bar", "line"]}
+              cores={["#636F78", "#607D8B", "#3D4C57"]}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
 
-      {tabela && (
-        <PanelWithDescription
-          className="md:col-span-12"
-          titulo="Demonstrativo"
-          descricao="Valores apurados por fonte de recursos no exercício e no exercício anterior."
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-gray-100 text-gray-700 font-semibold border-b">
-                <tr>
-                  <th className="p-2">Código</th>
-                  <th className="p-2">Descrição</th>
-                  <th className="p-2 text-right">Exercício Anterior (R$)</th>
-                  <th className="p-2 text-right">Exercício Atual (R$)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {linhasDemonstrativo(tabela).map((linha, idx) => (
-                  <tr
-                    key={idx}
-                    className={`border-b hover:bg-gray-50 ${linha.codigo ? "" : "font-bold"}`}
-                  >
-                    <td className="p-2 font-mono">{linha.codigo}</td>
-                    <td className="p-2">{linha.descricao}</td>
-                    <td className="p-2 text-right">{formatCurrency(linha.anterior)}</td>
-                    <td className="p-2 text-right">{formatCurrency(linha.atual)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </PanelWithDescription>
-      )}
+      <CarregarCard
+        dados={tabela}
+        className="md:col-span-12"
+        titulo="Demonstrativo"
+        altura="300px"
+      >
+        {(tabela) =>
+          tabela && (
+            <PanelWithDescription
+              className="md:col-span-12"
+              titulo="Demonstrativo"
+              descricao="Valores apurados por fonte de recursos no exercício e no exercício anterior."
+            >
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-gray-100 text-gray-700 font-semibold border-b">
+                    <tr>
+                      <th className="p-2">Código</th>
+                      <th className="p-2">Descrição</th>
+                      <th className="p-2 text-right">Exercício Anterior (R$)</th>
+                      <th className="p-2 text-right">Exercício Atual (R$)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {linhasDemonstrativo(tabela).map((linha, idx) => (
+                      <tr
+                        key={idx}
+                        className={`border-b hover:bg-gray-50 ${linha.codigo ? "" : "font-bold"}`}
+                      >
+                        <td className="p-2 font-mono">{linha.codigo}</td>
+                        <td className="p-2">{linha.descricao}</td>
+                        <td className="p-2 text-right">{formatCurrency(linha.anterior)}</td>
+                        <td className="p-2 text-right">{formatCurrency(linha.atual)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </PanelWithDescription>
+          )
+        }
+      </CarregarCard>
 
       <AvisoPagina>
         Os dados do Balanço Patrimonial e apuração do Superávit/Déficit

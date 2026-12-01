@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import AlertPanel from "@/components/panel/AlertPanel";
 import RankingTabela from "@/components/ranking/RankingTabela";
 import { isOmisso } from "@/components/ranking/rankingUtils";
@@ -23,36 +24,43 @@ export default async function PaginaRanking({ params, ranking }: Props) {
     notFound();
   }
 
-  let itens: RankingItem[] | null = null;
-  try {
-    itens = await getRanking({
-      ano,
-      endpoint: config.endpoint,
-      adaptador: config.adaptador,
-    });
-  } catch (error) {
+  // sem await: cada bloco mostra o próprio skeleton até os dados chegarem
+  const itens = getRanking({
+    ano,
+    endpoint: config.endpoint,
+    adaptador: config.adaptador,
+  }).catch((error): RankingItem[] | null => {
     console.error(error);
-  }
-  const mesUltimoEnvio = getMesUltimoEnvio(itens ?? []);
-  const parcial = mesUltimoEnvio > 0 && mesUltimoEnvio < 12;
+    return null;
+  });
 
   return (
     <div className="flex flex-col gap-2">
-      <AlertPanel className="min-h-0" type="info">
-        <strong>
-          {config.tituloCompleto}
-          {config.tendenciaQuandoParcial && parcial && " - Tendência"}
-        </strong>
-        <br />
-        {config.descricao}
-        {config.observacao && (
-          <>
-            <br />
-            {config.observacao}
-          </>
-        )}
-      </AlertPanel>
-      <RenderConteudo ano={ano} config={config} itens={itens} />
+      <CarregarCard dados={itens} titulo={config.tituloCompleto} altura="60px">
+        {(itens) => {
+          const mesUltimoEnvio = getMesUltimoEnvio(itens ?? []);
+          const parcial = mesUltimoEnvio > 0 && mesUltimoEnvio < 12;
+          return (
+            <AlertPanel className="min-h-0" type="info">
+              <strong>
+                {config.tituloCompleto}
+                {config.tendenciaQuandoParcial && parcial && " - Tendência"}
+              </strong>
+              <br />
+              {config.descricao}
+              {config.observacao && (
+                <>
+                  <br />
+                  {config.observacao}
+                </>
+              )}
+            </AlertPanel>
+          );
+        }}
+      </CarregarCard>
+      <CarregarCard dados={itens} altura="400px">
+        {(itens) => <RenderConteudo ano={ano} config={config} itens={itens} />}
+      </CarregarCard>
     </div>
   );
 }

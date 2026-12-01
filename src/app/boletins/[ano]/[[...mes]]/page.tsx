@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import BoletimMacroGestaoGovernamentalImage from "@/components/images/images/BoletimMacroGestaoGovernamentalImage";
 import { ENV } from "@/shared/env";
 import Link from "next/link";
@@ -43,33 +44,40 @@ const getData = cache(async ({ ano, mes }: BoletinsPageProps) => {
 export default async function Page({ params }: { params: Promise<BoletinsPageProps> }) {
   const resolvedParams = await params;
 
-  const data = await getData({ ...resolvedParams });
-  const { urlPDF } = extractData(data.conteudo);
+  // sem await: o conteúdo mostra o próprio skeleton até os dados chegarem
+  const dados = getData({ ...resolvedParams });
 
   return (
-    <>
-      <AlertaBoletins {...data} {...resolvedParams} />
+    <CarregarCard dados={dados} altura="300px">
+      {(data) => {
+        const { urlPDF } = extractData(data.conteudo);
+        return (
+        <>
+          <AlertaBoletins {...data} {...resolvedParams} />
 
-      <section className="center flex-col gap-2 mt-2">
-        <BoletimMacroGestaoGovernamentalImage className="mt-2" />
-        <TituloMesBoletim
-          ano={parseInt(resolvedParams.ano)}
-          mesSelecionado={data.mesSelecionado}
-          mesUltimoEnvio={data.mesUltimoEnvio}
-        />
-        <hr className="w-full md:w-2/3 xl:w-3/5" />
-        <div className="mt-2 px-12 text-sm">
-          Você também pode fazer o download da ...
-        </div>
-        <Link
-          href={urlPDF ?? "/teste"}
-          className="button primary text-sm"
-          target="_blank"
-        >
-          <FaRegFilePdf className="mr-1" /> Versão em PDF
-        </Link>
-      </section>
-    </>
+          <section className="center flex-col gap-2 mt-2">
+            <BoletimMacroGestaoGovernamentalImage className="mt-2" />
+            <TituloMesBoletim
+              ano={parseInt(resolvedParams.ano)}
+              mesSelecionado={data.mesSelecionado}
+              mesUltimoEnvio={data.mesUltimoEnvio}
+            />
+            <hr className="w-full md:w-2/3 xl:w-3/5" />
+            <div className="mt-2 px-12 text-sm">
+              Você também pode fazer o download da ...
+            </div>
+            <Link
+              href={urlPDF ?? "/teste"}
+              className="button primary text-sm"
+              target="_blank"
+            >
+              <FaRegFilePdf className="mr-1" /> Versão em PDF
+            </Link>
+          </section>
+        </>
+        );
+      }}
+    </CarregarCard>
   );
 }
 

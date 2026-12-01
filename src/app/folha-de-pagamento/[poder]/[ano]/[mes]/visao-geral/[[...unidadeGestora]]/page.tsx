@@ -1,3 +1,5 @@
+import CardSkeleton from "@/components/loading/CardSkeleton";
+import { Suspense } from "react";
 import {
   ContribuicaoPrevidenciariaWidget,
   DescontosWidget,
@@ -60,12 +62,24 @@ export default async function Page({ params }: Props) {
         <h3>Informações consolidadas</h3>
         <hr />
         <div className="gap-2 grid grid-cols-1 md:grid-cols-3 mt-2">
-          <PagamentosConsolidadosWidget filtros={filtros} />
-          <ContribuicaoPrevidenciariaWidget filtros={filtros} />
-          <SituacaoRemessaWidget filtros={filtros} />
-          <VantagensDestaqueWidget filtros={filtros} />
-          <VantagensWidget filtros={filtros} />
-          <DescontosWidget filtros={filtros} />
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <PagamentosConsolidadosWidget filtros={filtros} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <ContribuicaoPrevidenciariaWidget filtros={filtros} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <SituacaoRemessaWidget filtros={filtros} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <VantagensDestaqueWidget filtros={filtros} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <VantagensWidget filtros={filtros} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <DescontosWidget filtros={filtros} />
+          </Suspense>
         </div>
       </div>
     </DashboardLayout>

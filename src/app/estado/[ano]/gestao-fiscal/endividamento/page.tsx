@@ -10,6 +10,7 @@ import {
   Pagina,
   Secao,
 } from "../../_gestao/Cartoes";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 /* Site oficial: Estado > Gestão fiscal > Endividamento (Endividamento$2) */
 
@@ -93,7 +94,7 @@ const BLOCO_PPP: Bloco = {
   limite: 5,
 };
 
-async function BlocoEndividamento({
+function BlocoEndividamento({
   bloco,
   anoExercicio,
 }: {
@@ -102,56 +103,98 @@ async function BlocoEndividamento({
 }) {
   const get = <T,>(metodo: string) =>
     getDadosEstado<T>(anoExercicio, `Endividamento/${metodo}`);
-  const [sumario, periodica, anual, percentual] = await Promise.all([
-    get<Sumario>(bloco.sumario),
-    get<SerieItem[]>(bloco.periodica),
-    get<SerieItem[]>(bloco.anual),
-    get<SerieItem[]>(bloco.percentual),
-  ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const sumario = get<Sumario>(bloco.sumario);
+  const periodica = get<SerieItem[]>(bloco.periodica);
+  const anual = get<SerieItem[]>(bloco.anual);
+  const percentual = get<SerieItem[]>(bloco.percentual);
 
   return (
     <>
       <Secao>{bloco.titulo}</Secao>
-      <CartaoValor
+      <CarregarCard
+        dados={sumario}
+        className="md:col-span-4"
         titulo="Valor"
-        descricao={bloco.descricaoValor}
-        valor={sumario?.valores?.valor}
-        ano={anoExercicio}
-      />
-      <CartaoLimite
+        altura="140px"
+      >
+        {(sumario) => (
+          <CartaoValor
+            titulo="Valor"
+            descricao={bloco.descricaoValor}
+            valor={sumario?.valores?.valor}
+            ano={anoExercicio}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={sumario}
+        className="md:col-span-4"
         titulo="Limite da LRF"
-        descricao={bloco.descricaoLimite}
-        percentual={sumario?.valores?.valorPercentual}
-        tipo="maximo"
-        limite={bloco.limite}
-        alerta={bloco.alerta}
-        corAlerta={COLOR["chart-alerta"]}
-        base="da RCL"
-        textoObedece="Tende a obedecer ao limite de"
-      />
-      <CartaoSerie
-        titulo={`Evolução ${bloco.nomePeriodo}`}
-        cor="#3D4C57"
-        descricao={`O gráfico demonstra o comportamento d${bloco.nomeIndicador.startsWith("Dívida") ? "a" : "as"} ${bloco.nomeIndicador} durante os ${bloco.nomePeriodo === "bimestral" ? "bimestres" : "quadrimestres"}.`}
+      >
+        {(sumario) => (
+          <CartaoLimite
+            titulo="Limite da LRF"
+            descricao={bloco.descricaoLimite}
+            percentual={sumario?.valores?.valorPercentual}
+            tipo="maximo"
+            limite={bloco.limite}
+            alerta={bloco.alerta}
+            corAlerta={COLOR["chart-alerta"]}
+            base="da RCL"
+            textoObedece="Tende a obedecer ao limite de"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
         dados={periodica}
-        tipo="bar"
-        negativoVermelho
-      />
-      <CartaoSerie
-        titulo="Evolução anual"
-        cor="#8AA2AD"
-        descricao={`O gráfico demonstra o comportamento d${bloco.nomeIndicador.startsWith("Dívida") ? "a" : "as"} ${bloco.nomeIndicador} durante os cinco últimos anos.`}
+        className="md:col-span-6"
+        altura="250px"
+      >
+        {(periodica) => (
+          <CartaoSerie
+            titulo={`Evolução ${bloco.nomePeriodo}`}
+            cor="#3D4C57"
+            descricao={`O gráfico demonstra o comportamento d${bloco.nomeIndicador.startsWith("Dívida") ? "a" : "as"} ${bloco.nomeIndicador} durante os ${bloco.nomePeriodo === "bimestral" ? "bimestres" : "quadrimestres"}.`}
+            dados={periodica}
+            tipo="bar"
+            negativoVermelho
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
         dados={anual}
-        tipo="bar"
-      />
-      <CartaoSerie
-        largura={12}
-        titulo="Evolução percentual anual"
-        cor="#8AA2AD"
-        descricao={`O gráfico demonstra, em percentuais, o comportamento d${bloco.nomeIndicador.startsWith("Dívida") ? "a" : "as"} ${bloco.nomeIndicador} durante os cinco últimos anos.`}
+        className="md:col-span-6"
+        titulo="Evolução anual"
+        altura="250px"
+      >
+        {(anual) => (
+          <CartaoSerie
+            titulo="Evolução anual"
+            cor="#8AA2AD"
+            descricao={`O gráfico demonstra o comportamento d${bloco.nomeIndicador.startsWith("Dívida") ? "a" : "as"} ${bloco.nomeIndicador} durante os cinco últimos anos.`}
+            dados={anual}
+            tipo="bar"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
         dados={percentual}
-        formato="percentual"
-      />
+        className="md:col-span-12"
+        titulo="Evolução percentual anual"
+        altura="250px"
+      >
+        {(percentual) => (
+          <CartaoSerie
+            largura={12}
+            titulo="Evolução percentual anual"
+            cor="#8AA2AD"
+            descricao={`O gráfico demonstra, em percentuais, o comportamento d${bloco.nomeIndicador.startsWith("Dívida") ? "a" : "as"} ${bloco.nomeIndicador} durante os cinco últimos anos.`}
+            dados={percentual}
+            formato="percentual"
+          />
+        )}
+      </CarregarCard>
     </>
   );
 }

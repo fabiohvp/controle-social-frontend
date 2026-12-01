@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import AlertPanel from "@/components/panel/AlertPanel";
 import { EsferaProps } from "@/shared/esfera";
 import { getDadosPlanejamento } from "../_shared/api";
@@ -14,11 +15,10 @@ type Registro = {
   value: number;
 };
 
-export default async function ProgramasAcoes({
-  esfera,
-  anoExercicio,
-  funcao,
-}: EsferaProps & { funcao?: string }) {
+async function getDados(
+  { esfera, anoExercicio }: EsferaProps,
+  funcao?: string
+) {
   const funcoes = (
     (await getDadosPlanejamento<Funcao[]>(esfera, "GetFuncoesEmpenho", {
       anoExercicio,
@@ -35,6 +35,16 @@ export default async function ProgramasAcoes({
         codigoFuncao: selecionada,
       })
     : null;
+  return { funcoes, selecionada, registros };
+}
+
+export default function ProgramasAcoes({
+  esfera,
+  anoExercicio,
+  funcao,
+}: EsferaProps & { funcao?: string }) {
+  // sem await: o card do sankey mostra o próprio skeleton
+  const dados = getDados({ esfera, anoExercicio }, funcao);
 
   return (
     <div className="flex flex-col gap-3">
@@ -56,7 +66,9 @@ export default async function ProgramasAcoes({
         </strong>
       </AlertPanel>
 
-      {funcoes.length === 0 ? (
+      <CarregarCard dados={dados} altura="400px">
+        {({ funcoes, selecionada, registros }) =>
+          funcoes.length === 0 ? (
         <AlertPanel type="warning">
           <strong>Sem dados de despesas.</strong> Não foram realizadas despesas
           no ano de {anoExercicio}.
@@ -74,7 +86,9 @@ export default async function ProgramasAcoes({
           registros={registros}
           mensagemSemDados={`Não foram realizadas despesas na função selecionada no ano de ${anoExercicio}.`}
         />
-      )}
+      )
+        }
+      </CarregarCard>
     </div>
   );
 }

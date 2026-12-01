@@ -27,6 +27,9 @@ const PODERES: Map<string, DropdownValue<string>> = new Map([
 export default function BreadcrumbFolhaDePagamentoPoderes() {
   const routeParams = useParams() as FolhaDePagamentoPageProps;
   const pathname = usePathname();
+  const poderValido = [...PODERES.values()].some(
+    (item) => item.value === routeParams.poder
+  );
 
   return (
     <li>
@@ -41,7 +44,7 @@ export default function BreadcrumbFolhaDePagamentoPoderes() {
           })
         }
         items={PODERES}
-        selected={createDropdownValue(routeParams.poder)}
+        selected={createDropdownValue(poderValido ? routeParams.poder : "todos")}
       />
     </li>
   );

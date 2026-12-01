@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import PanelWithTitle from "@/components/panel/PanelWithTitle";
 import { Esfera, getDadosApiEsfera } from "@/shared/esfera";
 import Link from "next/link";
@@ -75,16 +76,19 @@ function CardChefePoder({ titulo, obrigacao }: { titulo: string; obrigacao?: Obr
 }
 
 /** Situação das remessas obrigatórias de cada órgão do ente ao TCE-ES */
-export default async function ObrigacoesOrgaos({ ano, esfera }: Props) {
+export default function ObrigacoesOrgaos({ ano, esfera }: Props) {
   // o site oficial consulta o MunicipioControllers também para o Estado (id 81)
   const ente: Esfera = { ...esfera, tipo: "municipio" };
-  const [chefes, outros] = await Promise.all([
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const chefes =
     esfera.tipo === "municipio"
       ? getDadosApiEsfera<ObrigacaoOrgao[]>(ente, Number(ano), "ObrigacaoEnvio/GetObrigacaoEnvioPrefeituraECamara")
-      : Promise.resolve(null),
-    getDadosApiEsfera<ObrigacaoOrgao[]>(ente, Number(ano), "ObrigacaoEnvio/GetObrigacaoEnvioOutrasUnidadesGestoras"),
-  ]);
-  const orgaos = [...(outros ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      : Promise.resolve(null);
+  const orgaos = getDadosApiEsfera<ObrigacaoOrgao[]>(
+    ente,
+    Number(ano),
+    "ObrigacaoEnvio/GetObrigacaoEnvioOutrasUnidadesGestoras"
+  ).then((outros) => [...(outros ?? [])].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")));
 
   const isCamara = (o: ObrigacaoOrgao) => o.codigo.charAt(3) === "L";
 
@@ -97,45 +101,57 @@ export default async function ObrigacoesOrgaos({ ano, esfera }: Props) {
             <hr />
           </h4>
           <div className="flex flex-col gap-2 md:flex-row">
-            <CardChefePoder obrigacao={chefes?.find((o) => !isCamara(o))} titulo="Prefeitura Municipal" />
-            <CardChefePoder obrigacao={chefes?.find(isCamara)} titulo="Câmara Municipal de Vereadores" />
+            <CarregarCard dados={chefes} className="flex-1" titulo="Prefeitura Municipal" altura="120px">
+              {(chefes) => (
+                <CardChefePoder obrigacao={chefes?.find((o) => !isCamara(o))} titulo="Prefeitura Municipal" />
+              )}
+            </CarregarCard>
+            <CarregarCard dados={chefes} className="flex-1" titulo="Câmara Municipal de Vereadores" altura="120px">
+              {(chefes) => (
+                <CardChefePoder obrigacao={chefes?.find(isCamara)} titulo="Câmara Municipal de Vereadores" />
+              )}
+            </CarregarCard>
           </div>
         </section>
       )}
-      <PanelWithTitle bodyProps={{ className: "block p-0" }} header="Outros órgãos públicos">
-        {orgaos.length ? (
-          <div className="w-full overflow-x-auto">
-            <table className="table responsive w-full text-sm">
-              <thead>
-                <tr>
-                  <th className="text-left">Nome</th>
-                  {COLUNAS.map((c) => (
-                    <th key={c.sigla}>{c.titulo}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {orgaos.map((o, index) => (
-                  <tr className={index % 2 === 0 ? "even" : "odd"} key={o.codigo}>
-                    <td data-label="Nome">
-                      <Link href={`/unidade-gestora/${o.codigo}`} prefetch={false}>
-                        {o.nome}
-                      </Link>
-                    </td>
-                    {COLUNAS.map((c) => (
-                      <td className="text-center" data-label={c.titulo} key={c.sigla}>
-                        {o[`envia${c.sigla}`] && <Situacao obrigacao={o} sigla={c.sigla} />}
-                      </td>
+      <CarregarCard dados={orgaos} titulo="Outros órgãos públicos" altura="300px">
+        {(orgaos) => (
+          <PanelWithTitle bodyProps={{ className: "block p-0" }} header="Outros órgãos públicos">
+            {orgaos.length ? (
+              <div className="w-full overflow-x-auto">
+                <table className="table responsive w-full text-sm">
+                  <thead>
+                    <tr>
+                      <th className="text-left">Nome</th>
+                      {COLUNAS.map((c) => (
+                        <th key={c.sigla}>{c.titulo}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orgaos.map((o, index) => (
+                      <tr className={index % 2 === 0 ? "even" : "odd"} key={o.codigo}>
+                        <td data-label="Nome">
+                          <Link href={`/unidade-gestora/${o.codigo}`} prefetch={false}>
+                            {o.nome}
+                          </Link>
+                        </td>
+                        {COLUNAS.map((c) => (
+                          <td className="text-center" data-label={c.titulo} key={c.sigla}>
+                            {o[`envia${c.sigla}`] && <Situacao obrigacao={o} sigla={c.sigla} />}
+                          </td>
+                        ))}
+                      </tr>
                     ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="p-2 text-sm text-gray-600">Ainda não há informações de remessas para {ano}.</p>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="p-2 text-sm text-gray-600">Ainda não há informações de remessas para {ano}.</p>
+            )}
+          </PanelWithTitle>
         )}
-      </PanelWithTitle>
+      </CarregarCard>
     </div>
   );
 }

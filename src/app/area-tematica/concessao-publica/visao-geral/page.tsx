@@ -17,6 +17,7 @@ import {
   ValorQuantidade,
   getConcessaoPublica,
 } from "../_components/concessaoApi";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 type ResumoCards = {
   quantidadeConcedentes: number;
@@ -45,43 +46,26 @@ function Card({ titulo, valor }: { titulo: string; valor: string }) {
   );
 }
 
-export default async function Page() {
+export default function Page() {
   const q = "codigoEsfera=null";
-  const [
-    cards,
-    tipos,
-    situacoes,
-    concedentes,
-    microrregioes,
-    esferas,
-    sumario,
-    concessionarios,
-    processos,
-    setores,
-    servicos,
-    verificadores,
-    estruturadoras,
-    vencedores,
-    fimVigencia,
-  ] = await Promise.all([
-    getConcessaoPublica<ResumoCards>(`GetResumoCards?${q}`),
-    getConcessaoPublica<ItemPizza[]>(`GetTipoConcessao?${q}`),
-    getConcessaoPublica<ItemPizza[]>(`GetSituacao?${q}`),
-    getConcessaoPublica<ItemNomeValor[]>(`GetFaixaPoderConcedente?${q}`),
-    getConcessaoPublica<ValorQuantidade>(`GetQuantidadeMicrorregioes?${q}`),
-    getConcessaoPublica<EsferasConcessao>(
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const cards = getConcessaoPublica<ResumoCards>(`GetResumoCards?${q}`);
+  const tipos = getConcessaoPublica<ItemPizza[]>(`GetTipoConcessao?${q}`);
+  const situacoes = getConcessaoPublica<ItemPizza[]>(`GetSituacao?${q}`);
+  const concedentes = getConcessaoPublica<ItemNomeValor[]>(`GetFaixaPoderConcedente?${q}`);
+  const microrregioes = getConcessaoPublica<ValorQuantidade>(`GetQuantidadeMicrorregioes?${q}`);
+  const esferas = getConcessaoPublica<EsferasConcessao>(
       "GetEsferasConcessao?filtroSituacao=&filtrosTipoServico=Todos%20os%20servi%C3%A7os"
-    ),
-    getConcessaoPublica<ConcessaoSumario[]>("GetSumarioModal?tipo=concessao"),
-    getConcessaoPublica<ValorQuantidade>(`GetTopConcessionaria?${q}`),
-    getConcessaoPublica<ItemNomeValor[]>(`GetQuantidadeProcessos?${q}`),
-    getConcessaoPublica<ValorQuantidade>(`GetSetores?${q}`),
-    getConcessaoPublica<ItemNomeValor[]>(`GetServicos?${q}`),
-    getConcessaoPublica<ValorQuantidade>("GetVerificadoresIndependentes"),
-    getConcessaoPublica<ItemNomeValor[]>("GetEntidadesEstruturadoras"),
-    getConcessaoPublica<ValorQuantidade>("GetVencedoresCertame"),
-    getConcessaoPublica<ItemNomeValor[]>(`GetFaixaPoderAnoAssinatura?${q}`),
-  ]);
+    );
+  const sumario = getConcessaoPublica<ConcessaoSumario[]>("GetSumarioModal?tipo=concessao");
+  const concessionarios = getConcessaoPublica<ValorQuantidade>(`GetTopConcessionaria?${q}`);
+  const processos = getConcessaoPublica<ItemNomeValor[]>(`GetQuantidadeProcessos?${q}`);
+  const setores = getConcessaoPublica<ValorQuantidade>(`GetSetores?${q}`);
+  const servicos = getConcessaoPublica<ItemNomeValor[]>(`GetServicos?${q}`);
+  const verificadores = getConcessaoPublica<ValorQuantidade>("GetVerificadoresIndependentes");
+  const estruturadoras = getConcessaoPublica<ItemNomeValor[]>("GetEntidadesEstruturadoras");
+  const vencedores = getConcessaoPublica<ValorQuantidade>("GetVencedoresCertame");
+  const fimVigencia = getConcessaoPublica<ItemNomeValor[]>(`GetFaixaPoderAnoAssinatura?${q}`);
 
   const pizza = (items: ItemPizza[] | null) =>
     items?.length ? (
@@ -149,83 +133,226 @@ export default async function Page() {
       </PanelWithTitleCollapsible>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-        <Card
+        <CarregarCard
+          dados={cards}
           titulo="Desestatizações"
-          valor={formatInt(cards?.quantidadeConcessao ?? 0)}
-        />
-        <Card
+          altura="60px"
+        >
+          {(cards) => (
+            <Card
+              titulo="Desestatizações"
+              valor={formatInt(cards?.quantidadeConcessao ?? 0)}
+            />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={cards}
           titulo="Valor dos contratos"
-          valor={formatMoneyKMB(cards?.valorConcessao ?? 0)}
-        />
-        <Card
+          altura="60px"
+        >
+          {(cards) => (
+            <Card
+              titulo="Valor dos contratos"
+              valor={formatMoneyKMB(cards?.valorConcessao ?? 0)}
+            />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={cards}
           titulo="Concedentes"
-          valor={formatInt(cards?.quantidadeConcedentes ?? 0)}
-        />
-        <Card
+          altura="60px"
+        >
+          {(cards) => (
+            <Card
+              titulo="Concedentes"
+              valor={formatInt(cards?.quantidadeConcedentes ?? 0)}
+            />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={cards}
           titulo="Processos de fiscalização"
-          valor={formatInt(cards?.quantidadeProcessos ?? 0)}
-        />
-        <Card
+          altura="60px"
+        >
+          {(cards) => (
+            <Card
+              titulo="Processos de fiscalização"
+              valor={formatInt(cards?.quantidadeProcessos ?? 0)}
+            />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={cards}
           titulo="Benefícios quantitativos:"
-          valor={formatMoneyKMB(cards?.valorBeneficios ?? 0)}
-        />
+          altura="60px"
+        >
+          {(cards) => (
+            <Card
+              titulo="Benefícios quantitativos:"
+              valor={formatMoneyKMB(cards?.valorBeneficios ?? 0)}
+            />
+          )}
+        </CarregarCard>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <PanelWithTitle header="Tipos de desestatização">
-          {pizza(tipos)}
-        </PanelWithTitle>
-        <PanelWithTitle header="Situações de licitações e contratos">
-          {pizza(situacoes)}
-        </PanelWithTitle>
-        <PanelWithTitle header="Concedentes">{barras(concedentes)}</PanelWithTitle>
+        <CarregarCard
+          dados={tipos}
+          titulo="Tipos de desestatização"
+          altura="250px"
+        >
+          {(tipos) => (
+            <PanelWithTitle header="Tipos de desestatização">
+              {pizza(tipos)}
+            </PanelWithTitle>
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={situacoes}
+          titulo="Situações de licitações e contratos"
+          altura="250px"
+        >
+          {(situacoes) => (
+            <PanelWithTitle header="Situações de licitações e contratos">
+              {pizza(situacoes)}
+            </PanelWithTitle>
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={concedentes}
+          titulo="Concedentes"
+          altura="250px"
+        >
+          {(concedentes) => (
+            <PanelWithTitle header="Concedentes">{barras(concedentes)}</PanelWithTitle>
+          )}
+        </CarregarCard>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <PainelValorQuantidade titulo="Microrregiões" dados={microrregioes} />
-        <MapaDesestatizacao
-          ano={getAnoAtual() - 1}
-          esferas={esferas}
-          sumario={sumario ?? []}
-        />
+        <CarregarCard
+          dados={microrregioes}
+          titulo="Microrregiões"
+          altura="250px"
+        >
+          {(microrregioes) => (
+            <PainelValorQuantidade titulo="Microrregiões" dados={microrregioes} />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={Promise.all([esferas, sumario])}
+          altura="300px"
+        >
+          {([esferas, sumario]) => (
+            <MapaDesestatizacao
+              ano={getAnoAtual() - 1}
+              esferas={esferas}
+              sumario={sumario ?? []}
+            />
+          )}
+        </CarregarCard>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <PainelValorQuantidade titulo="Concessionários" dados={concessionarios} />
-        <PanelWithTitle header="Processos de fiscalização por tipos de serviços concedidos">
-          {barras(processos)}
-        </PanelWithTitle>
+        <CarregarCard
+          dados={concessionarios}
+          titulo="Concessionários"
+          altura="250px"
+        >
+          {(concessionarios) => (
+            <PainelValorQuantidade titulo="Concessionários" dados={concessionarios} />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={processos}
+          titulo="Processos de fiscalização por tipos de serviços concedidos"
+          altura="250px"
+        >
+          {(processos) => (
+            <PanelWithTitle header="Processos de fiscalização por tipos de serviços concedidos">
+              {barras(processos)}
+            </PanelWithTitle>
+          )}
+        </CarregarCard>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <PainelValorQuantidade
-          titulo="Desestatização por tipos de setores"
+        <CarregarCard
           dados={setores}
-        />
-        <PanelWithTitle header="Desestatização por tipos de serviços">
-          {barras(servicos)}
-        </PanelWithTitle>
+          titulo="Desestatização por tipos de setores"
+          altura="250px"
+        >
+          {(setores) => (
+            <PainelValorQuantidade
+              titulo="Desestatização por tipos de setores"
+              dados={setores}
+            />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={servicos}
+          titulo="Desestatização por tipos de serviços"
+          altura="250px"
+        >
+          {(servicos) => (
+            <PanelWithTitle header="Desestatização por tipos de serviços">
+              {barras(servicos)}
+            </PanelWithTitle>
+          )}
+        </CarregarCard>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <PainelValorQuantidade
-          titulo="Verificadores independentes"
+        <CarregarCard
           dados={verificadores}
-        />
-        <PanelWithTitle header="Entidades estruturadoras">
-          {barras(estruturadoras)}
-        </PanelWithTitle>
+          titulo="Verificadores independentes"
+          altura="250px"
+        >
+          {(verificadores) => (
+            <PainelValorQuantidade
+              titulo="Verificadores independentes"
+              dados={verificadores}
+            />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={estruturadoras}
+          titulo="Entidades estruturadoras"
+          altura="250px"
+        >
+          {(estruturadoras) => (
+            <PanelWithTitle header="Entidades estruturadoras">
+              {barras(estruturadoras)}
+            </PanelWithTitle>
+          )}
+        </CarregarCard>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <PainelValorQuantidade titulo="Vencedores do certame" dados={vencedores} />
-        <PanelWithTitle header="Fim de vigência dos contratos">
-          <BarrasHorizontais
-            items={fimVigencia ?? []}
-            cor={COR_FIM_VIGENCIA}
-            vertical
-          />
-        </PanelWithTitle>
+        <CarregarCard
+          dados={vencedores}
+          titulo="Vencedores do certame"
+          altura="250px"
+        >
+          {(vencedores) => (
+            <PainelValorQuantidade titulo="Vencedores do certame" dados={vencedores} />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={fimVigencia}
+          titulo="Fim de vigência dos contratos"
+          altura="250px"
+        >
+          {(fimVigencia) => (
+            <PanelWithTitle header="Fim de vigência dos contratos">
+              <BarrasHorizontais
+                items={fimVigencia ?? []}
+                cor={COR_FIM_VIGENCIA}
+                vertical
+              />
+            </PanelWithTitle>
+          )}
+        </CarregarCard>
       </div>
 
       <p>

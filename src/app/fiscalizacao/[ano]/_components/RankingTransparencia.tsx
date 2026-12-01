@@ -1,9 +1,11 @@
 import DoughnutChart from "@/components/charts/DoughnutChart";
+import CardSkeleton from "@/components/loading/CardSkeleton";
 import RankingBarChart from "@/components/charts/RankingBarChart";
 import AlertPanel from "@/components/panel/AlertPanel";
 import PanelWithTitle from "@/components/panel/PanelWithTitle";
 import { getMunicipios } from "@/shared/municipio";
 import Link from "next/link";
+import { Suspense } from "react";
 import AlertaControleInterno from "../controle-interno/_components/AlertaControleInterno";
 import AlertaPortalTransparencia from "../portal-transparencia/_components/AlertaPortalTransparencia";
 import AlertaTransparenciaPassiva from "../transparencia-passiva/_components/AlertaTransparenciaPassiva";
@@ -51,7 +53,16 @@ async function Alerta({ ano, controller }: { ano: string; controller: Controller
 const formatarPercentual = (valor: number) =>
   `${valor.toLocaleString("pt-BR", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}%`;
 
-export async function RankingMunicipios({ acao, ano: anoPedido, controller }: Props) {
+/** ranking dos municípios, com skeleton próprio enquanto os dados carregam */
+export function RankingMunicipios(props: Props) {
+  return (
+    <Suspense fallback={<CardSkeleton titulo="Municípios" altura="400px" />}>
+      <ConteudoRankingMunicipios {...props} />
+    </Suspense>
+  );
+}
+
+async function ConteudoRankingMunicipios({ acao, ano: anoPedido, controller }: Props) {
   const [{ ano, dados }, municipios] = await Promise.all([
     getRankingTransparenciaComFallback<RankingEsferaAdministrativa>(controller, acao, anoPedido),
     getMunicipios(),
@@ -147,7 +158,16 @@ export async function RankingMunicipios({ acao, ano: anoPedido, controller }: Pr
   );
 }
 
-export async function RankingEstado({ acao, ano: anoPedido, controller }: Props) {
+/** ranking do Estado, com skeleton próprio enquanto os dados carregam */
+export function RankingEstado(props: Props) {
+  return (
+    <Suspense fallback={<CardSkeleton altura="400px" />}>
+      <ConteudoRankingEstado {...props} />
+    </Suspense>
+  );
+}
+
+async function ConteudoRankingEstado({ acao, ano: anoPedido, controller }: Props) {
   const { ano, dados } = await getRankingTransparenciaComFallback<RankingUnidadeGestora>(
     controller,
     acao,

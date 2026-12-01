@@ -5,7 +5,8 @@ import PanelWithTitle from "@/components/panel/PanelWithTitle";
 import { ENV } from "@/shared/env";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import CardSkeleton from "@/components/loading/CardSkeleton";
+import { Suspense, cache } from "react";
 import BreadcrumbFiscalizacaoSimples from "../../../_components/BreadcrumbFiscalizacaoSimples";
 import BreadcrumbIegmIndices from "../_components/BreadcrumbIegmIndices";
 import GraficosIndice from "../_components/GraficosIndice";
@@ -66,7 +67,9 @@ export default async function Page({ params }: Props) {
         />
       )}
       {indice.metodo && (
-        <IndiceTematico ano={ano} metodo={indice.metodo} slug={slug} />
+        <Suspense fallback={<CardSkeleton titulo="Municípios" altura="400px" />}>
+          <IndiceTematico ano={ano} metodo={indice.metodo} slug={slug} />
+        </Suspense>
       )}
     </DashboardLayout>
   );
@@ -94,7 +97,11 @@ async function IndiceTematico({
           <PanelWithTitle bodyProps={{ className: "block" }} header="Municípios">
             <GraficosIndice dados={dados} />
           </PanelWithTitle>
-          {slug === "geral" && <TabelaGeral ano={ano} dados={dados} />}
+          {slug === "geral" && (
+            <Suspense fallback={<CardSkeleton altura="300px" className="mt-2" />}>
+              <TabelaGeral ano={ano} dados={dados} />
+            </Suspense>
+          )}
         </div>
       ) : (
         <AlertPanel type="warning" className="mt-2">

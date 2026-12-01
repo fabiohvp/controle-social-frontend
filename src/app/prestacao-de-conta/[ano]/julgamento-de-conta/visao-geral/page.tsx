@@ -9,6 +9,7 @@ import { MultiSerie } from "@/types/Serie";
 import { JulgamentoDeContaPageProps } from "../routes";
 import Link from "next/link";
 import BreadcrumbVisaoGeral from "./BreadcrumbVisaoGeral";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 type JulgamentoCamara = {
   nome: string;
@@ -94,14 +95,16 @@ export default async function Page({
   const resolvedParams = await params;
   const ano = Number(resolvedParams.ano);
 
-  const {
-    tiposVotos,
-    situacaoContas,
-    prazoJulgamentos,
-    evolucaoSituacaoConta,
-    evolucaoSituacaoContaApreciada,
-  } = await getDadosJulgamento(ano);
-  const camaras = await getJulgamentoCamaras(ano);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const dados = getDadosJulgamento(ano);
+  const tiposVotos = dados.then((d) => d.tiposVotos);
+  const situacaoContas = dados.then((d) => d.situacaoContas);
+  const prazoJulgamentos = dados.then((d) => d.prazoJulgamentos);
+  const evolucaoSituacaoConta = dados.then((d) => d.evolucaoSituacaoConta);
+  const evolucaoSituacaoContaApreciada = dados.then(
+    (d) => d.evolucaoSituacaoContaApreciada
+  );
+  const camaras = getJulgamentoCamaras(ano);
 
   return (
     <DashboardLayout
@@ -118,104 +121,152 @@ export default async function Page({
       </AlertPanel>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <PanelWithDescription
+        <CarregarCard
+          dados={tiposVotos}
           titulo="Tipos de votos nas câmaras"
-          descricao="Consideramos um julgamento para cada prefeito (responsável). Assim, um município pode ter mais de um julgamento para as contas de determinado ano."
+          altura="300px"
         >
-          {temDados(tiposVotos) ? (
-            <DoughnutChart
-              items={tiposVotos}
-              colors={COLOR.padraoRange}
-              style={{ height: "300px" }}
-            />
-          ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
+          {(tiposVotos) => (
+            <PanelWithDescription
+              titulo="Tipos de votos nas câmaras"
+              descricao="Consideramos um julgamento para cada prefeito (responsável). Assim, um município pode ter mais de um julgamento para as contas de determinado ano."
+            >
+              {temDados(tiposVotos) ? (
+                <DoughnutChart
+                  items={tiposVotos}
+                  colors={COLOR.padraoRange}
+                  style={{ height: "300px" }}
+                />
+              ) : (
+                <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
+              )}
+            </PanelWithDescription>
           )}
-        </PanelWithDescription>
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={situacaoContas}
           titulo="Resultados dos julgamentos nas câmaras"
-          descricao="Demonstra os resultados dos julgamentos realizados pelas câmaras de vereadores."
+          altura="300px"
         >
-          {temDados(situacaoContas) ? (
-            <DoughnutChart
-              items={situacaoContas}
-              colors={COLOR.padraoRange}
-              style={{ height: "300px" }}
-            />
-          ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
+          {(situacaoContas) => (
+            <PanelWithDescription
+              titulo="Resultados dos julgamentos nas câmaras"
+              descricao="Demonstra os resultados dos julgamentos realizados pelas câmaras de vereadores."
+            >
+              {temDados(situacaoContas) ? (
+                <DoughnutChart
+                  items={situacaoContas}
+                  colors={COLOR.padraoRange}
+                  style={{ height: "300px" }}
+                />
+              ) : (
+                <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
+              )}
+            </PanelWithDescription>
           )}
-        </PanelWithDescription>
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={prazoJulgamentos}
           titulo="Prazos para julgamentos nas câmaras"
-          descricao="A legislação municipal pode estabelecer prazo para a realização do julgamento das contas."
+          altura="300px"
         >
-          {temDados(prazoJulgamentos) ? (
-            <DoughnutChart
-              items={prazoJulgamentos}
-              colors={COLOR.padraoRange}
-              style={{ height: "300px" }}
-            />
-          ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
+          {(prazoJulgamentos) => (
+            <PanelWithDescription
+              titulo="Prazos para julgamentos nas câmaras"
+              descricao="A legislação municipal pode estabelecer prazo para a realização do julgamento das contas."
+            >
+              {temDados(prazoJulgamentos) ? (
+                <DoughnutChart
+                  items={prazoJulgamentos}
+                  colors={COLOR.padraoRange}
+                  style={{ height: "300px" }}
+                />
+              ) : (
+                <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
+              )}
+            </PanelWithDescription>
           )}
-        </PanelWithDescription>
+        </CarregarCard>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <PanelWithDescription
+        <CarregarCard
+          dados={evolucaoSituacaoConta}
           titulo="Evolução anual do julgamento das contas nas câmaras"
-          descricao="Evolução ao longo dos anos da situação de julgamento das contas municipais pelas Câmaras."
+          altura="250px"
         >
-          <MultiSeriesChart
-            dados={evolucaoSituacaoConta}
-            tipos={["line", "line"]}
-            formato="numero"
-            corrigirIpca={false}
-          />
-        </PanelWithDescription>
+          {(evolucaoSituacaoConta) => (
+            <PanelWithDescription
+              titulo="Evolução anual do julgamento das contas nas câmaras"
+              descricao="Evolução ao longo dos anos da situação de julgamento das contas municipais pelas Câmaras."
+            >
+              <MultiSeriesChart
+                dados={evolucaoSituacaoConta}
+                tipos={["line", "line"]}
+                formato="numero"
+                corrigirIpca={false}
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={evolucaoSituacaoContaApreciada}
           titulo="Evolução anual da apreciação das contas pelo TCE-ES"
-          descricao="Evolução anual dos pareceres prévios emitidos pelo Tribunal de Contas."
+          altura="250px"
         >
-          <MultiSeriesChart
-            dados={evolucaoSituacaoContaApreciada}
-            tipos={["line", "line"]}
-            formato="numero"
-            corrigirIpca={false}
-          />
-        </PanelWithDescription>
+          {(evolucaoSituacaoContaApreciada) => (
+            <PanelWithDescription
+              titulo="Evolução anual da apreciação das contas pelo TCE-ES"
+              descricao="Evolução anual dos pareceres prévios emitidos pelo Tribunal de Contas."
+            >
+              <MultiSeriesChart
+                dados={evolucaoSituacaoContaApreciada}
+                tipos={["line", "line"]}
+                formato="numero"
+                corrigirIpca={false}
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b bg-gray-100 font-semibold">
-            <tr>
-              <th className="p-2">Câmara</th>
-              <th className="p-2 text-right">Quantidade de julgamentos</th>
-              <th className="p-2 text-right">Contas aprovadas</th>
-              <th className="p-2 text-right">Contas reprovadas</th>
-            </tr>
-          </thead>
-          <tbody>
-            {camaras.map((camara) => (
-              <tr key={camara.nome} className="border-b">
-                <td className="p-2">
-                  <Link className="underline" href={linkCamara(camara.link, ano)}>
-                    {camara.nome}
-                  </Link>
-                </td>
-                <td className="p-2 text-right">{camara.quantidade}</td>
-                <td className="p-2 text-right">{camara.quantidadeAprovada}</td>
-                <td className="p-2 text-right">{camara.quantidadeReprovada}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <CarregarCard
+        dados={camaras}
+        className="overflow-x-auto"
+        altura="300px"
+      >
+        {(camaras) => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b bg-gray-100 font-semibold">
+                <tr>
+                  <th className="p-2">Câmara</th>
+                  <th className="p-2 text-right">Quantidade de julgamentos</th>
+                  <th className="p-2 text-right">Contas aprovadas</th>
+                  <th className="p-2 text-right">Contas reprovadas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {camaras.map((camara) => (
+                  <tr key={camara.nome} className="border-b">
+                    <td className="p-2">
+                      <Link className="underline" href={linkCamara(camara.link, ano)}>
+                        {camara.nome}
+                      </Link>
+                    </td>
+                    <td className="p-2 text-right">{camara.quantidade}</td>
+                    <td className="p-2 text-right">{camara.quantidadeAprovada}</td>
+                    <td className="p-2 text-right">{camara.quantidadeReprovada}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CarregarCard>
     </DashboardLayout>
   );
 }

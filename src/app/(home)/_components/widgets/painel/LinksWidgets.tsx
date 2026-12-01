@@ -1,5 +1,4 @@
 "use client";
-import Panel from "@/components/panel/Panel";
 import useGeolocation from "@/hooks/useGeolocation";
 import { useGlobalState } from "@/providers/GlobalProvider";
 import { GlobalState } from "@/shared/globalState";
@@ -25,26 +24,47 @@ type Panel = {
   }[];
 };
 
-const panels: Panel[][] = [
-  [MUNICIPIOS, ESTADO],
-  [AREAS_TEMATICAS],
-  [OUTRAS_OPCOES],
+type Row = { className: string; panels: { panel: Panel; cols: number }[] };
+
+// mesmas proporções do painel original (row-municipio-estado / row-areas-tematicas-outros)
+const rows: Row[] = [
+  {
+    className: "grid-cols-[10.11fr_1.89fr]",
+    panels: [
+      { panel: MUNICIPIOS, cols: 5 },
+      { panel: ESTADO, cols: 1 },
+    ],
+  },
+  {
+    className: "grid-cols-[8.044fr_3.96fr]",
+    panels: [
+      { panel: AREAS_TEMATICAS, cols: 4 },
+      { panel: OUTRAS_OPCOES, cols: 2 },
+    ],
+  },
 ];
+
+const GRID_COLS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  4: "grid-cols-4",
+  5: "grid-cols-5",
+};
 
 export default function LinksWidgets() {
   const globalState = useGlobalState();
   const { municipio } = useGeolocation();
 
   return (
-    <>
-      {panels.map((panelsList, index) => (
-        <div className="flex gap-2 mt-6 mb-8" key={index}>
-          {panelsList.map((panel) => (
-            <section key={panel.titulo}>
+    <div className="grid gap-[10px] mt-6 mb-8">
+      {rows.map((row, index) => (
+        <div className={`grid gap-5 ${row.className}`} key={index}>
+          {row.panels.map(({ panel, cols }) => (
+            <section className="grid gap-[10px] content-start" key={panel.titulo}>
               <h3 className="border-b-2 border-b-[#e4e4e4] pb-1">
                 {panel.titulo}
               </h3>
-              <div className="flex gap-2 mt-2">
+              <div className={`grid gap-[14px] ${GRID_COLS[cols]}`}>
                 {panel.artigos.map((article, i) => {
                   let href = article.href.replace(
                     "{municipio-nome-normalizado}",
@@ -59,19 +79,35 @@ export default function LinksWidgets() {
                     <Link
                       href={href.replace("{municipio-nome}", municipio.nome)}
                       key={i}
-                      className="group flex flex-1 text-center"
+                      className="group block h-[150px] text-center leading-[1.1] text-[#112b54] [perspective:1000px]"
                       title={titulo}
                       prefetch={false}
                     >
-                      <div className="relative transition-all duration-700 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)]">
-                        <Panel className="absolute flex flex-col justify-around bg-gray-50 panel">
-                          <Image alt={titulo} {...article.image} />
-                          <h3 className="font-normal">{titulo}</h3>
-                        </Panel>
-                        <Panel className="bg-[#f8d96a] [transform:rotateY(180deg)] [backface-visibility:hidden] panel">
-                          <h3 className="mt-2">{titulo}</h3>
-                          <p>{article.description}</p>
-                        </Panel>
+                      <div className="relative h-full w-full shadow-[0_4px_8px_rgba(33,33,33,0.08)] transition-transform duration-[600ms] [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)]">
+                        <div className="absolute inset-0 flex flex-col items-center justify-end rounded-[5px] border border-[#ececec] bg-[rgba(236,236,236,0.5)] px-[10px] pt-[10px] pb-5 [backface-visibility:hidden]">
+                          <div className="flex grow items-center justify-center">
+                            <Image
+                              alt={titulo}
+                              className="max-h-[60px]"
+                              height={article.image.height}
+                              src={article.image.src}
+                              style={{
+                                height: article.image.height,
+                                width: "auto",
+                              }}
+                              width={article.image.width}
+                            />
+                          </div>
+                          <span className="mx-[5px] mt-[5px] text-[clamp(12px,1.1vw,20px)] leading-[1.2]">
+                            {titulo}
+                          </span>
+                        </div>
+                        <div className="absolute inset-0 rounded-[5px] bg-[#f8db72] p-2 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                          <span className="mx-[5px] mt-[10px] block text-[clamp(12px,1.1vw,20px)] font-bold leading-[1.2]">
+                            {titulo}
+                          </span>
+                          <p className="text-sm">{article.description}</p>
+                        </div>
                       </div>
                     </Link>
                   );
@@ -81,7 +117,7 @@ export default function LinksWidgets() {
           ))}
         </div>
       ))}
-    </>
+    </div>
   );
 }
 

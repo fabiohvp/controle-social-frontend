@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import DashboardLayout from "@/components/layout/dashboard/DashboardLayout";
 import AlertPanel from "@/components/panel/AlertPanel";
 import { ENV } from "@/shared/env";
@@ -21,7 +22,8 @@ export default async function Page({
   if (!anoDados) notFound();
   const ano = String(anoDados);
 
-  const indices = await getData(ano);
+  // sem await: o conteúdo mostra o próprio skeleton até os dados chegarem
+  const indices = getData(ano);
 
   return (
     <DashboardLayout
@@ -35,13 +37,17 @@ export default async function Page({
         />
       }
     >
-      {indices ? (
-        <IndiceEfetividade ano={ano} indices={indices} />
-      ) : (
-        <AlertPanel type="warning">
-          Não há dados do IEGE para o ano {ano}.
-        </AlertPanel>
-      )}
+      <CarregarCard dados={indices} altura="400px">
+        {(indices) =>
+          indices ? (
+            <IndiceEfetividade ano={ano} indices={indices} />
+          ) : (
+            <AlertPanel type="warning">
+              Não há dados do IEGE para o ano {ano}.
+            </AlertPanel>
+          )
+        }
+      </CarregarCard>
     </DashboardLayout>
   );
 }

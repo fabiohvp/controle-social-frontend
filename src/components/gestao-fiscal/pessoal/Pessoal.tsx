@@ -6,6 +6,7 @@ import { EsferaProps, getDadosApiEsfera } from "@/shared/esfera";
 import { SerieItem } from "@/types/Serie";
 import CardAplicacao from "../_comum/CardAplicacao";
 import MedidorLimite, { COR_MEDIDOR, SituacaoMedidor } from "../_comum/MedidorLimite";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 /*
  * Gestão fiscal > Limites com pessoal (site oficial: Pessoal,
@@ -105,19 +106,22 @@ function getTextoSituacao(valor: number | undefined, poder: Poder) {
   return `Despesa ${poder.nomePoder} abaixo do limite de alerta de ${formatFloat(poder.alerta)}% da RCL`;
 }
 
-async function BlocoPoder({
+function BlocoPoder({
   esfera,
   anoExercicio,
   poder,
 }: EsferaProps & { poder: Poder }) {
-  const [sumario, evolucao] = await Promise.all([
-    getDadosApiEsfera<Sumario>(esfera, anoExercicio, `${poder.controller}/GetSumario`),
-    getDadosApiEsfera<EvolucaoAnual>(
-      esfera,
-      anoExercicio,
-      `${poder.controller}/GetGraficosEvolucaoAnualPessoal`
-    ),
-  ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const sumario = getDadosApiEsfera<Sumario>(
+    esfera,
+    anoExercicio,
+    `${poder.controller}/GetSumario`
+  );
+  const evolucao = getDadosApiEsfera<EvolucaoAnual>(
+    esfera,
+    anoExercicio,
+    `${poder.controller}/GetGraficosEvolucaoAnualPessoal`
+  );
 
   const escala = Math.round(poder.maximo * 1.1 * 100) / 100;
   const legenda = `Alerta ${formatFloat(poder.alerta)}% · Prudencial ${formatFloat(poder.prudencial)}% · Máximo ${formatFloat(poder.maximo)}% da RCL`;
@@ -125,78 +129,120 @@ async function BlocoPoder({
   return (
     <section className="grid grid-cols-1 gap-2 lg:grid-cols-6">
       <SectionTitle>{poder.titulo}</SectionTitle>
-      <CardAplicacao
+      <CarregarCard
+        dados={sumario}
         className="lg:col-span-2"
         titulo="Despesa com pessoal"
-        descricao={poder.descricaoDespesa}
-        valor={sumario?.valor}
-        ano={anoExercicio}
-        media={sumario?.participacaoMunicipal}
-      />
-      <CardAplicacao
+      >
+        {(sumario) => (
+          <CardAplicacao
+            className="lg:col-span-2"
+            titulo="Despesa com pessoal"
+            descricao={poder.descricaoDespesa}
+            valor={sumario?.valor}
+            ano={anoExercicio}
+            media={sumario?.participacaoMunicipal}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={sumario}
         className="lg:col-span-2"
         titulo="Despesa per capita"
-        descricao={
-          <>
-            {poder.descricaoPerCapita}
-            <br />O valor da aplicação per capita (por pessoa) é calculado de
-            acordo com o número de habitantes informado pelo IBGE.
-          </>
-        }
-        valor={sumario?.valorPerCapita}
-        ano={anoExercicio}
-        media={sumario?.participacaoPerCapitaMunicipal}
-        ranking={sumario?.rankingPerCapitaMunicipal}
-      />
-      <MedidorLimite
+      >
+        {(sumario) => (
+          <CardAplicacao
+            className="lg:col-span-2"
+            titulo="Despesa per capita"
+            descricao={
+              <>
+                {poder.descricaoPerCapita}
+                <br />O valor da aplicação per capita (por pessoa) é calculado de
+                acordo com o número de habitantes informado pelo IBGE.
+              </>
+            }
+            valor={sumario?.valorPerCapita}
+            ano={anoExercicio}
+            media={sumario?.participacaoPerCapitaMunicipal}
+            ranking={sumario?.rankingPerCapitaMunicipal}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={sumario}
         className="lg:col-span-2"
         titulo="Limite da LRF"
-        descricao={
-          <>
-            {poder.descricaoLimite}
-            <br />
-            <br />
-            {TEXTO_ESCALA}
-          </>
-        }
-        valor={sumario?.valorPercentual}
-        max={escala}
-        faixas={[
-          { ate: poder.alerta, cor: COR_MEDIDOR.ok, rotulo: `${poder.alerta}%` },
-          {
-            ate: poder.prudencial,
-            cor: COR_MEDIDOR.atencao,
-            rotulo: `${poder.prudencial}%`,
-          },
-          {
-            ate: poder.maximo,
-            cor: COR_MEDIDOR.alerta,
-            rotulo: `${poder.maximo}%`,
-          },
-          { ate: escala, cor: COR_MEDIDOR.ruim },
-        ]}
-        situacao={getSituacao(sumario?.valorPercentual, poder)}
-        texto={getTextoSituacao(sumario?.valorPercentual, poder)}
-        legenda={legenda}
-        nomeMedidor="Limite da LRF"
-      />
-      <PanelWithDescription
+      >
+        {(sumario) => (
+          <MedidorLimite
+            className="lg:col-span-2"
+            titulo="Limite da LRF"
+            descricao={
+              <>
+                {poder.descricaoLimite}
+                <br />
+                <br />
+                {TEXTO_ESCALA}
+              </>
+            }
+            valor={sumario?.valorPercentual}
+            max={escala}
+            faixas={[
+              { ate: poder.alerta, cor: COR_MEDIDOR.ok, rotulo: `${poder.alerta}%` },
+              {
+                ate: poder.prudencial,
+                cor: COR_MEDIDOR.atencao,
+                rotulo: `${poder.prudencial}%`,
+              },
+              {
+                ate: poder.maximo,
+                cor: COR_MEDIDOR.alerta,
+                rotulo: `${poder.maximo}%`,
+              },
+              { ate: escala, cor: COR_MEDIDOR.ruim },
+            ]}
+            situacao={getSituacao(sumario?.valorPercentual, poder)}
+            texto={getTextoSituacao(sumario?.valorPercentual, poder)}
+            legenda={legenda}
+            nomeMedidor="Limite da LRF"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={evolucao}
         className="lg:col-span-3"
         titulo="Evolução anual da despesa"
-        descricao={`Evolução das despesas com pessoal e encargos ${poder.nomePoder} nos últimos exercícios.`}
+        altura="250px"
       >
-        <SingleSeriesChart dados={evolucao?.despesa ?? null} />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(evolucao) => (
+          <PanelWithDescription
+            className="lg:col-span-3"
+            titulo="Evolução anual da despesa"
+            descricao={`Evolução das despesas com pessoal e encargos ${poder.nomePoder} nos últimos exercícios.`}
+          >
+            <SingleSeriesChart dados={evolucao?.despesa ?? null} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={evolucao}
         className="lg:col-span-3"
         titulo="Evolução percentual anual da despesa"
-        descricao={`Evolução, em percentual, das despesas com pessoal e encargos ${poder.nomePoder} nos últimos exercícios.`}
+        altura="250px"
       >
-        <SingleSeriesChart
-          dados={evolucao?.percentual ?? null}
-          formato="percentual"
-        />
-      </PanelWithDescription>
+        {(evolucao) => (
+          <PanelWithDescription
+            className="lg:col-span-3"
+            titulo="Evolução percentual anual da despesa"
+            descricao={`Evolução, em percentual, das despesas com pessoal e encargos ${poder.nomePoder} nos últimos exercícios.`}
+          >
+            <SingleSeriesChart
+              dados={evolucao?.percentual ?? null}
+              formato="percentual"
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
     </section>
   );
 }

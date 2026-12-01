@@ -1,3 +1,5 @@
+import CardSkeleton from "@/components/loading/CardSkeleton";
+import { Suspense } from "react";
 import ExternalLink from "@/components/links/ExternalLink";
 import AlertPanel from "@/components/panel/AlertPanel";
 import { formatNomeProprio } from "@/formatters/string";
@@ -19,7 +21,19 @@ export default async function Page({
   params: Promise<ParecerPrevioPageProps>;
 }) {
   const resolvedParams = await params;
+  // a tabela carrega à parte, com o próprio skeleton
+  return (
+    <Suspense fallback={<CardSkeleton className="mt-4" altura="400px" />}>
+      <Conteudo resolvedParams={resolvedParams} />
+    </Suspense>
+  );
+}
 
+async function Conteudo({
+  resolvedParams,
+}: {
+  resolvedParams: Awaited<ParecerPrevioPageProps>;
+}) {
   const situacaoProcessos = await getData(resolvedParams.ano);
   if (!situacaoProcessos.length) {
     return (

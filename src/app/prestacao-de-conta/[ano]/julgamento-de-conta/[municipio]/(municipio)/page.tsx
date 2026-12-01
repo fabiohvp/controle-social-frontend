@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import DashboardLayout from "@/components/layout/dashboard/DashboardLayout";
 import AlertPanel from "@/components/panel/AlertPanel";
 import { formatNomeProprio } from "@/formatters/string";
@@ -61,8 +62,9 @@ export default async function Page({
   const esfera = await getEsferaMunicipio(municipio);
   if (!esfera) notFound();
 
-  const pareceres = (await getPareceres(esfera.codigo)).sort(
-    (a, b) => b.anoReferencia - a.anoReferencia
+  // sem await: a tabela mostra o próprio skeleton até os dados chegarem
+  const pareceres = getPareceres(esfera.codigo).then((pareceres) =>
+    pareceres.sort((a, b) => b.anoReferencia - a.anoReferencia)
   );
 
   return (
@@ -87,48 +89,56 @@ export default async function Page({
         <strong>Julgamento</strong> - data em que as contas foram julgadas na
         câmara municipal de vereadores.
       </AlertPanel>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b bg-gray-100 font-semibold">
-            <tr>
-              <th className="p-2">Ano analisado</th>
-              <th className="p-2">Prefeito(a)</th>
-              <th className="p-2">Recebimento TCE-ES</th>
-              <th className="p-2">Apreciação TCE-ES</th>
-              <th className="p-2">Parecer prévio</th>
-              <th className="p-2">Resultado parecer</th>
-              <th className="p-2">Julgamento Câmara</th>
-              <th className="p-2">Resultado julgamento</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pareceres.length ? (
-              pareceres.map((p) => (
-                <tr key={`${p.anoReferencia}-${p.numeroParecerPrevio}`} className="border-b">
-                  <td className="p-2 align-top">{p.anoReferencia}</td>
-                  <Celula valores={p.responsaveis}>{formatNomeProprio}</Celula>
-                  <Celula valores={p.dataAutuacao} />
-                  <Celula valores={p.dataDeliberacaoTCE} />
-                  <td className="p-2 align-top">
-                    {p.numeroParecerPrevio}/{p.anoParecerPrevio}
-                  </td>
-                  <Celula valores={p.resultado}>{(v) => <Resultado valor={v} />}</Celula>
-                  <Celula valores={p.dataJuldamento} />
-                  <Celula valores={p.resultadoJulgamento}>
-                    {(v) => <Resultado valor={v} />}
-                  </Celula>
+      <CarregarCard
+        dados={pareceres}
+        className="overflow-x-auto"
+        altura="300px"
+      >
+        {(pareceres) => (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b bg-gray-100 font-semibold">
+                <tr>
+                  <th className="p-2">Ano analisado</th>
+                  <th className="p-2">Prefeito(a)</th>
+                  <th className="p-2">Recebimento TCE-ES</th>
+                  <th className="p-2">Apreciação TCE-ES</th>
+                  <th className="p-2">Parecer prévio</th>
+                  <th className="p-2">Resultado parecer</th>
+                  <th className="p-2">Julgamento Câmara</th>
+                  <th className="p-2">Resultado julgamento</th>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td className="p-4 text-center opacity-60" colSpan={8}>
-                  Informação indisponível
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {pareceres.length ? (
+                  pareceres.map((p) => (
+                    <tr key={`${p.anoReferencia}-${p.numeroParecerPrevio}`} className="border-b">
+                      <td className="p-2 align-top">{p.anoReferencia}</td>
+                      <Celula valores={p.responsaveis}>{formatNomeProprio}</Celula>
+                      <Celula valores={p.dataAutuacao} />
+                      <Celula valores={p.dataDeliberacaoTCE} />
+                      <td className="p-2 align-top">
+                        {p.numeroParecerPrevio}/{p.anoParecerPrevio}
+                      </td>
+                      <Celula valores={p.resultado}>{(v) => <Resultado valor={v} />}</Celula>
+                      <Celula valores={p.dataJuldamento} />
+                      <Celula valores={p.resultadoJulgamento}>
+                        {(v) => <Resultado valor={v} />}
+                      </Celula>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td className="p-4 text-center opacity-60" colSpan={8}>
+                      Informação indisponível
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CarregarCard>
     </DashboardLayout>
   );
 }

@@ -9,6 +9,7 @@ import {
   CartaoValor,
   Pagina,
 } from "../../_gestao/Cartoes";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 /* Site oficial: Estado > Gestão fiscal > Destinação ao FUNDEB (DestinacaoFundeb) */
 
@@ -22,28 +23,21 @@ export default async function Page({
   const { ano } = await params;
   const anoExercicio = Number(ano);
 
-  const [
-    receitaBruta,
-    transferenciasMunicipios,
-    bancoDoBrasil,
-    percentual,
-    arrecadadoDestinado,
-    evolucaoPercentual,
-    comparacao,
-  ] = await Promise.all([
-    getDadosEstado<number>(anoExercicio, "Receita/GetTotalReceitaBrutaDeImpostos"),
-    getDadosEstado<number>(anoExercicio, "Receita/GetTotalTransferenciasMunicipios"),
-    getDadosEstado<{ valor: number }>(anoExercicio, "Educacao/GetTotalDivulgadoBancoDoBrasil"),
-    getDadosEstado<number>(anoExercicio, "Educacao/GetTotalDivulgadoBancoDoBrasilPercentual"),
-    getDadosEstado<MultiSerie>(anoExercicio, "Receita/GetEvolucaoAnualArrecadadoAplicado"),
-    getDadosEstado<SerieItem[]>(anoExercicio, "Educacao/GetEvolucaoAnualAplicacaoFundeb"),
-    getDadosEstado<Comparacao>(anoExercicio, "Receita/GetComparacaoImpostosArrecadadoAplicado"),
-  ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const receitaBruta = getDadosEstado<number>(anoExercicio, "Receita/GetTotalReceitaBrutaDeImpostos");
+  const transferenciasMunicipios = getDadosEstado<number>(anoExercicio, "Receita/GetTotalTransferenciasMunicipios");
+  const bancoDoBrasil = getDadosEstado<{ valor: number }>(anoExercicio, "Educacao/GetTotalDivulgadoBancoDoBrasil");
+  const percentual = getDadosEstado<number>(anoExercicio, "Educacao/GetTotalDivulgadoBancoDoBrasilPercentual");
+  const arrecadadoDestinado = getDadosEstado<MultiSerie>(anoExercicio, "Receita/GetEvolucaoAnualArrecadadoAplicado");
+  const evolucaoPercentual = getDadosEstado<SerieItem[]>(anoExercicio, "Educacao/GetEvolucaoAnualAplicacaoFundeb");
+  const comparacao = getDadosEstado<Comparacao>(anoExercicio, "Receita/GetComparacaoImpostosArrecadadoAplicado");
 
-  const receitaLiquida =
-    typeof receitaBruta === "number" && typeof transferenciasMunicipios === "number"
-      ? receitaBruta - transferenciasMunicipios
-      : null;
+  const receitaLiquida = Promise.all([receitaBruta, transferenciasMunicipios]).then(
+    ([receitaBruta, transferenciasMunicipios]) =>
+      typeof receitaBruta === "number" && typeof transferenciasMunicipios === "number"
+        ? receitaBruta - transferenciasMunicipios
+        : null
+  );
 
   return (
     <Pagina>
@@ -59,73 +53,162 @@ export default async function Page({
         disponibilidade da API, bem como do envio e da homologação realizados
         pelo Estado no CidadES.
       </Aviso>
-      <CartaoValor
-        largura={3}
+      <CarregarCard
+        dados={receitaBruta}
+        className="md:col-span-3"
         titulo="Receita bruta de impostos"
-        valor={receitaBruta}
-        ano={anoExercicio}
-      />
-      <CartaoValor
-        largura={3}
+        altura="140px"
+      >
+        {(receitaBruta) => (
+          <CartaoValor
+            largura={3}
+            titulo="Receita bruta de impostos"
+            valor={receitaBruta}
+            ano={anoExercicio}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={transferenciasMunicipios}
+        className="md:col-span-3"
         titulo="Transferências aos municípios"
-        valor={transferenciasMunicipios}
-        ano={anoExercicio}
-      />
-      <CartaoValor
-        largura={3}
+        altura="140px"
+      >
+        {(transferenciasMunicipios) => (
+          <CartaoValor
+            largura={3}
+            titulo="Transferências aos municípios"
+            valor={transferenciasMunicipios}
+            ano={anoExercicio}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={receitaLiquida}
+        className="md:col-span-3"
         titulo="Receita liquida de impostos"
-        valor={receitaLiquida}
-        ano={anoExercicio}
-      />
-      <CartaoValor
-        largura={3}
+        altura="140px"
+      >
+        {(receitaLiquida) => (
+          <CartaoValor
+            largura={3}
+            titulo="Receita liquida de impostos"
+            valor={receitaLiquida}
+            ano={anoExercicio}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={bancoDoBrasil}
+        className="md:col-span-3"
         titulo="Transferências efetuadas pelo Estado"
-        descricao="Valores efetivamente depositados às contas do FUNDEB referente a 20% da arrecadação Estadual de impostos (ICMS / IPVA / ITCMD)."
-        valor={bancoDoBrasil?.valor}
-        ano={anoExercicio}
-      />
-      <CartaoLimite
-        largura={3}
+        altura="140px"
+      >
+        {(bancoDoBrasil) => (
+          <CartaoValor
+            largura={3}
+            titulo="Transferências efetuadas pelo Estado"
+            descricao="Valores efetivamente depositados às contas do FUNDEB referente a 20% da arrecadação Estadual de impostos (ICMS / IPVA / ITCMD)."
+            valor={bancoDoBrasil?.valor}
+            ano={anoExercicio}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={percentual}
+        className="md:col-span-3"
         titulo="Aplicação para constituição do FUNDEB"
-        descricao="A legislação estabelece a destinação de 20% da arrecadação para a constituição do Fundeb, conforme inciso II, artigo 212-A, da Constituição Federal e art. 3º da Lei 14.113/2020."
-        percentual={typeof percentual === "number" ? percentual : null}
-        tipo="minimo"
-        limite={20}
-        base="da arrecadação"
-      />
-      <CartaoMulti
-        largura={9}
-        titulo="Evolução anual arrecadado x destinado"
+      >
+        {(percentual) => (
+          <CartaoLimite
+            largura={3}
+            titulo="Aplicação para constituição do FUNDEB"
+            descricao="A legislação estabelece a destinação de 20% da arrecadação para a constituição do Fundeb, conforme inciso II, artigo 212-A, da Constituição Federal e art. 3º da Lei 14.113/2020."
+            percentual={typeof percentual === "number" ? percentual : null}
+            tipo="minimo"
+            limite={20}
+            base="da arrecadação"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
         dados={arrecadadoDestinado}
-        tipos={["bar", "bar"]}
-      />
-      <CartaoMulti
-        largura={4}
+        className="md:col-span-9"
+        titulo="Evolução anual arrecadado x destinado"
+        altura="250px"
+      >
+        {(arrecadadoDestinado) => (
+          <CartaoMulti
+            largura={9}
+            titulo="Evolução anual arrecadado x destinado"
+            dados={arrecadadoDestinado}
+            tipos={["bar", "bar"]}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={comparacao}
+        className="md:col-span-4"
         titulo="ICMS"
-        descricao="Imposto sobre Operações relativas à Circulação de Mercadorias e sobre Prestações de Serviços de Transporte Interestadual e Intermunicipal e de Comunicação."
-        dados={comparacao?.icms}
-        tipos={["bar", "bar"]}
-      />
-      <CartaoMulti
-        largura={4}
+        altura="250px"
+      >
+        {(comparacao) => (
+          <CartaoMulti
+            largura={4}
+            titulo="ICMS"
+            descricao="Imposto sobre Operações relativas à Circulação de Mercadorias e sobre Prestações de Serviços de Transporte Interestadual e Intermunicipal e de Comunicação."
+            dados={comparacao?.icms}
+            tipos={["bar", "bar"]}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={comparacao}
+        className="md:col-span-4"
         titulo="IPVA"
-        descricao="Imposto sobre Propriedade de Veículos Automotores."
-        dados={comparacao?.ipva}
-        tipos={["bar", "bar"]}
-      />
-      <CartaoMulti
-        largura={4}
+        altura="250px"
+      >
+        {(comparacao) => (
+          <CartaoMulti
+            largura={4}
+            titulo="IPVA"
+            descricao="Imposto sobre Propriedade de Veículos Automotores."
+            dados={comparacao?.ipva}
+            tipos={["bar", "bar"]}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={comparacao}
+        className="md:col-span-4"
         titulo="ITCMD"
-        descricao="Imposto sobre Transmissão Causa Mortis e Doação."
-        dados={comparacao?.itcmd}
-        tipos={["bar", "bar"]}
-      />
-      <CartaoSerie
-        largura={12}
-        titulo="Evolução anual da destinação para constituição ao FUNDEB"
+        altura="250px"
+      >
+        {(comparacao) => (
+          <CartaoMulti
+            largura={4}
+            titulo="ITCMD"
+            descricao="Imposto sobre Transmissão Causa Mortis e Doação."
+            dados={comparacao?.itcmd}
+            tipos={["bar", "bar"]}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
         dados={evolucaoPercentual}
-        formato="percentual"
-      />
+        className="md:col-span-12"
+        titulo="Evolução anual da destinação para constituição ao FUNDEB"
+        altura="250px"
+      >
+        {(evolucaoPercentual) => (
+          <CartaoSerie
+            largura={12}
+            titulo="Evolução anual da destinação para constituição ao FUNDEB"
+            dados={evolucaoPercentual}
+            formato="percentual"
+          />
+        )}
+      </CarregarCard>
     </Pagina>
   );
 }

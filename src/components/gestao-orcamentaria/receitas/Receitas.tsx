@@ -11,6 +11,8 @@ import ComposicaoChart from "../_shared/ComposicaoChart";
 import { getVariacaoAnual } from "../_shared/series";
 import TreemapChart, { TreemapNo } from "../_shared/TreemapChart";
 import CardsDestaquesReceitas, { EtiquetaItem } from "./CardsDestaquesReceitas";
+import CardSkeleton from "@/components/loading/CardSkeleton";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 type SumarioReceita = {
   arrecadada: number | null;
@@ -164,75 +166,68 @@ const CONFIG_MENSAL: { tipo: "line" | "bar"; habilitada: boolean }[] = [
   { tipo: "bar", habilitada: false },
 ];
 
-export default async function Receitas({ esfera, anoExercicio }: EsferaProps) {
+function getResumo(sumario: SumarioReceita | null): Sumario | null {
+  return (
+    sumario && {
+      valor: sumario.arrecadada,
+      participacaoMunicipal: sumario.participacaoMunicipal,
+      rankingMunicipal: sumario.rankingMunicipal,
+      perCapita: sumario.arrecadadaPerCapita,
+      participacaoPerCapitaMunicipal: sumario.participacaoPerCapitaMunicipal,
+      rankingPerCapitaMunicipal: sumario.rankingPerCapitaMunicipal,
+    }
+  );
+}
+
+export default function Receitas({ esfera, anoExercicio }: EsferaProps) {
   const etiquetasBase =
     esfera.tipo === "estado" ? ETIQUETAS_ESTADO : ETIQUETAS_MUNICIPIO;
+  const get = <T,>(recurso: string) =>
+    getDadosApiEsfera<T>(esfera, anoExercicio, recurso);
 
-  const [
-    sumario,
-    composicao,
-    receitaXDespesa,
-    evolucaoAnual,
-    arrecadacaoComparada,
-    evolucaoMensal,
-    treemap,
-    etiquetasValores,
-  ] = await Promise.all([
-    getDadosApiEsfera<SumarioReceita>(esfera, anoExercicio, "Receita/GetSumario"),
-    getDadosApiEsfera<{ name: string; value: number }[]>(
-      esfera,
-      anoExercicio,
-      "Receita/GetValoresComposicaoDonut"
-    ),
-    getDadosApiEsfera<SerieItem[]>(
-      esfera,
-      anoExercicio,
-      "ReceitaDespesa/GetReceitaXDespesaPorEsferaAdministrativaBarrasHorizontais"
-    ),
-    getDadosApiEsfera<MultiSerie>(
-      esfera,
-      anoExercicio,
-      "ReceitaDespesa/GetEvolucaoAnualReceitaArrecadadaXDespesaEmpenhadaXLiquidadaPorEsferaAdministrativa"
-    ),
-    getDadosApiEsfera<SerieItem[]>(
-      esfera,
-      anoExercicio,
-      "Receita/GetArrecadacaoComparadaAnoAnterior"
-    ),
-    getDadosApiEsfera<MultiSerie>(
-      esfera,
-      anoExercicio,
-      "ReceitaDespesa/GetEvolucaoMensalReceitaDespesaMultiseries"
-    ),
-    getDadosApiEsfera<TreemapNo[]>(
-      esfera,
-      anoExercicio,
-      "Receita/GetTreemapReceitaArrecadadaPorClassificacaoNatureza"
-    ),
-    Promise.all(
-      etiquetasBase.map(async (e) => {
-        const res = await getDadosApiEsfera<{ valor: number }>(
-          esfera,
-          anoExercicio,
-          "Receita/GetReceitaArrecadadaPorClassificacaoNatureza/etiqueta",
-          { etiqueta: e.codigo }
-        );
-        return {
-          ...e,
-          valor: res?.valor ?? 0,
-        };
-      })
-    ),
-  ]);
-
-  const resumo: Sumario | null = sumario && {
-    valor: sumario.arrecadada,
-    participacaoMunicipal: sumario.participacaoMunicipal,
-    rankingMunicipal: sumario.rankingMunicipal,
-    perCapita: sumario.arrecadadaPerCapita,
-    participacaoPerCapitaMunicipal: sumario.participacaoPerCapitaMunicipal,
-    rankingPerCapitaMunicipal: sumario.rankingPerCapitaMunicipal,
-  };
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const resumo = get<SumarioReceita>("Receita/GetSumario").then(getResumo);
+  const composicao = get<{ name: string; value: number }[]>(
+    "Receita/GetValoresComposicaoDonut"
+  );
+  const receitaXDespesa = get<SerieItem[]>(
+    "ReceitaDespesa/GetReceitaXDespesaPorEsferaAdministrativaBarrasHorizontais"
+  );
+  const evolucaoAnual = get<MultiSerie>(
+    "ReceitaDespesa/GetEvolucaoAnualReceitaArrecadadaXDespesaEmpenhadaXLiquidadaPorEsferaAdministrativa"
+  );
+  const arrecadacaoComparada = get<SerieItem[]>(
+    "Receita/GetArrecadacaoComparadaAnoAnterior"
+  );
+  const evolucaoMensal = get<MultiSerie>(
+    "ReceitaDespesa/GetEvolucaoMensalReceitaDespesaMultiseries"
+  );
+  const treemap = get<TreemapNo[]>(
+    "Receita/GetTreemapReceitaArrecadadaPorClassificacaoNatureza"
+  );
+  const etiquetasValores = Promise.all(
+    etiquetasBase.map(async (e) => {
+      const res = await getDadosApiEsfera<{ valor: number }>(
+        esfera,
+        anoExercicio,
+        "Receita/GetReceitaArrecadadaPorClassificacaoNatureza/etiqueta",
+        { etiqueta: e.codigo }
+      );
+      return {
+        ...e,
+        valor: res?.valor ?? 0,
+      };
+    })
+  );
+  // um skeleton por card de destaque (3 no município, 2 no estado)
+  const colSpanDestaques = esfera.tipo === "estado" ? "lg:col-span-3" : "lg:col-span-2";
+  const skeletonDestaques = (
+    <>
+      {Array.from({ length: esfera.tipo === "estado" ? 2 : 3 }, (_, i) => (
+        <CardSkeleton key={i} className={colSpanDestaques} altura="110px" />
+      ))}
+    </>
+  );
   const entePossessivo = esfera.tipo === "estado" ? "do Estado" : "do município";
 
   return (
@@ -247,78 +242,145 @@ export default async function Receitas({ esfera, anoExercicio }: EsferaProps) {
       </AlertPanel>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-6">
-        <CardResumo
+        <CarregarCard
+          dados={resumo}
           className="lg:col-span-2"
           titulo="Receitas Arrecadadas"
-          descricao="São o montante total (impostos, taxas, contribuições e outras fontes de recursos) incorporado ao patrimônio que serve para custear as despesas públicas e as necessidades de investimentos públicos. As receitas intraorçamentárias estão inclusas."
-          ano={anoExercicio}
-          sumario={resumo}
-        />
-        <PanelWithDescription
+        >
+          {(resumo) => (
+            <CardResumo
+              className="lg:col-span-2"
+              titulo="Receitas Arrecadadas"
+              descricao="São o montante total (impostos, taxas, contribuições e outras fontes de recursos) incorporado ao patrimônio que serve para custear as despesas públicas e as necessidades de investimentos públicos. As receitas intraorçamentárias estão inclusas."
+              ano={anoExercicio}
+              sumario={resumo}
+            />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={composicao}
           className="lg:col-span-2"
           titulo="Composição da Receita Arrecadada"
-          descricao={`Distribuição da origem das receitas ${entePossessivo}. Este indicador demonstra o grau de dependência que o ente tem de transferências do Estado e da União, apontando se possui arrecadação sustentável ou não.`}
         >
-          <ComposicaoChart dados={composicao} ano={anoExercicio} />
-        </PanelWithDescription>
-        <PanelWithDescription
+          {(composicao) => (
+            <PanelWithDescription
+              className="lg:col-span-2"
+              titulo="Composição da Receita Arrecadada"
+              descricao={`Distribuição da origem das receitas ${entePossessivo}. Este indicador demonstra o grau de dependência que o ente tem de transferências do Estado e da União, apontando se possui arrecadação sustentável ou não.`}
+            >
+              <ComposicaoChart dados={composicao} ano={anoExercicio} />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={receitaXDespesa}
           className="lg:col-span-2"
           titulo="Receitas X Despesas"
-          descricao={`Comparativo entre as receitas e despesas ${entePossessivo}.`}
         >
-          <BarrasHorizontaisChart dados={receitaXDespesa} ano={anoExercicio} />
-        </PanelWithDescription>
+          {(receitaXDespesa) => (
+            <PanelWithDescription
+              className="lg:col-span-2"
+              titulo="Receitas X Despesas"
+              descricao={`Comparativo entre as receitas e despesas ${entePossessivo}.`}
+            >
+              <BarrasHorizontaisChart dados={receitaXDespesa} ano={anoExercicio} />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={evolucaoAnual}
           className="lg:col-span-3"
           titulo="Evolução anual da Receita"
-          descricao="Possibilita comparar o montante arrecadado no exercício (ano) em relação à arrecadação ocorrida no exercício anterior."
+          altura="250px"
         >
-          <MultiSeriesChart
-            dados={evolucaoAnual}
-            seriesConfig={CONFIG_ANUAL}
-            cores={COLOR.padraoRange}
-          />
-        </PanelWithDescription>
-        <PanelWithDescription
+          {(evolucaoAnual) => (
+            <PanelWithDescription
+              className="lg:col-span-3"
+              titulo="Evolução anual da Receita"
+              descricao="Possibilita comparar o montante arrecadado no exercício (ano) em relação à arrecadação ocorrida no exercício anterior."
+            >
+              <MultiSeriesChart
+                dados={evolucaoAnual}
+                seriesConfig={CONFIG_ANUAL}
+                cores={COLOR.padraoRange}
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={arrecadacaoComparada}
           className="lg:col-span-3"
           titulo="Arrecadação comparada ao ano anterior"
-          descricao="Possibilita comparar o montante arrecadado no exercício (ano) em relação à arrecadação ocorrida no exercício anterior."
+          altura="250px"
         >
-          <SingleSeriesChart
-            dados={getVariacaoAnual(arrecadacaoComparada)}
-            tipo="bar"
-            formato="percentual"
-            negativoVermelho
-          />
-        </PanelWithDescription>
+          {(arrecadacaoComparada) => (
+            <PanelWithDescription
+              className="lg:col-span-3"
+              titulo="Arrecadação comparada ao ano anterior"
+              descricao="Possibilita comparar o montante arrecadado no exercício (ano) em relação à arrecadação ocorrida no exercício anterior."
+            >
+              <SingleSeriesChart
+                dados={getVariacaoAnual(arrecadacaoComparada)}
+                tipo="bar"
+                formato="percentual"
+                negativoVermelho
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
 
-        <CardsDestaquesReceitas
-          esfera={esfera}
-          ano={anoExercicio}
-          etiquetas={etiquetasValores}
-        />
+        <CarregarCard
+          dados={etiquetasValores}
+          fallback={skeletonDestaques}
+        >
+          {(etiquetasValores) => (
+            <CardsDestaquesReceitas
+              esfera={esfera}
+              ano={anoExercicio}
+              etiquetas={etiquetasValores}
+            />
+          )}
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={evolucaoMensal}
           className="lg:col-span-6"
           titulo="Evolução mensal da Receita"
-          descricao="Possibilita comparar os gastos realizados com o montante arrecadado no mês e identificar a ocorrência de déficit (despesa maior que receita) ou superávit (receita maior que a despesa)."
+          altura="250px"
         >
-          <MultiSeriesChart
-            dados={evolucaoMensal}
-            seriesConfig={CONFIG_MENSAL}
-            cores={COLOR.padraoRange}
-            corrigirIpca={anoExercicio}
-          />
-        </PanelWithDescription>
+          {(evolucaoMensal) => (
+            <PanelWithDescription
+              className="lg:col-span-6"
+              titulo="Evolução mensal da Receita"
+              descricao="Possibilita comparar os gastos realizados com o montante arrecadado no mês e identificar a ocorrência de déficit (despesa maior que receita) ou superávit (receita maior que a despesa)."
+            >
+              <MultiSeriesChart
+                dados={evolucaoMensal}
+                seriesConfig={CONFIG_MENSAL}
+                cores={COLOR.padraoRange}
+                corrigirIpca={anoExercicio}
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={treemap}
           className="lg:col-span-6"
           titulo="Receitas arrecadadas por natureza"
-          descricao="Representa de forma espacial a distribuição dos valores das receitas arrecadadas por natureza. Cada retângulo tem área proporcional ao valor do dado."
+          altura="350px"
         >
-          <TreemapChart dados={treemap} />
-        </PanelWithDescription>
+          {(treemap) => (
+            <PanelWithDescription
+              className="lg:col-span-6"
+              titulo="Receitas arrecadadas por natureza"
+              descricao="Representa de forma espacial a distribuição dos valores das receitas arrecadadas por natureza. Cada retângulo tem área proporcional ao valor do dado."
+            >
+              <TreemapChart dados={treemap} />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import MultiSeriesChart from "@/components/charts/MultiSeriesChart";
 import SingleSeriesChart from "@/components/charts/SingleSeriesChart";
+import CarregarCard from "@/components/loading/CarregarCard";
 import PanelWithDescription from "@/components/panel/PanelWithDescription";
 import { EsferaProps, getDadosApiEsfera } from "@/shared/esfera";
 import { MultiSerie, SerieItem } from "@/types/Serie";
@@ -32,85 +33,135 @@ type Sumario = {
 
 type EvolucaoAnual = { aplicacao: SerieItem[]; percentual: SerieItem[] };
 
-export default async function Educacao({ esfera, anoExercicio }: EsferaProps) {
-  const [sumario, evolucao, porAluno] = await Promise.all([
-    getDadosApiEsfera<Sumario>(esfera, anoExercicio, "Educacao/GetSumario"),
-    getDadosApiEsfera<EvolucaoAnual>(
-      esfera,
-      anoExercicio,
-      "Educacao/GetGraficosEvolucaoAnualAplicacao"
-    ),
-    getDadosApiEsfera<MultiSerie>(
-      esfera,
-      anoExercicio,
-      "Educacao/GetGraficosEvolucaoAnualAplicacaoPorAluno"
-    ),
-  ]);
+export default function Educacao({ esfera, anoExercicio }: EsferaProps) {
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const sumario = getDadosApiEsfera<Sumario>(
+    esfera,
+    anoExercicio,
+    "Educacao/GetSumario"
+  );
+  const evolucao = getDadosApiEsfera<EvolucaoAnual>(
+    esfera,
+    anoExercicio,
+    "Educacao/GetGraficosEvolucaoAnualAplicacao"
+  );
+  const porAluno = getDadosApiEsfera<MultiSerie>(
+    esfera,
+    anoExercicio,
+    "Educacao/GetGraficosEvolucaoAnualAplicacaoPorAluno"
+  );
 
   return (
     <div className="grid grid-cols-1 gap-2 lg:grid-cols-6">
-      <CardAplicacao
-        className="lg:col-span-2"
-        titulo="Aplicação"
-        descricao="Este é o valor aplicado em manutenção e desenvolvimento do ensino."
-        valor={sumario?.aplicacao}
-        ano={anoExercicio}
-        media={sumario?.participacaoMunicipal}
-        ranking={sumario?.rankingMunicipal}
-      />
-      <CardAplicacao
+      <CarregarCard dados={sumario} className="lg:col-span-2" titulo="Aplicação">
+        {(sumario) => (
+          <CardAplicacao
+            className="lg:col-span-2"
+            titulo="Aplicação"
+            descricao="Este é o valor aplicado em manutenção e desenvolvimento do ensino."
+            valor={sumario?.aplicacao}
+            ano={anoExercicio}
+            media={sumario?.participacaoMunicipal}
+            ranking={sumario?.rankingMunicipal}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={sumario}
         className="lg:col-span-2"
         titulo="Aplicação per capita"
-        descricao="Este é o valor aplicado em manutenção e desenvolvimento do ensino. O valor da aplicação per capita (por aluno) é calculado de acordo com o número de alunos da rede municipal informado pelo INEP."
-        valor={sumario?.aplicacaoPerCapita}
-        ano={anoExercicio}
-        media={sumario?.participacaoPerCapitaMunicipal}
-        ranking={sumario?.rankingPerCapitaMunicipal}
-      />
-      <MedidorLimite
+      >
+        {(sumario) => (
+          <CardAplicacao
+            className="lg:col-span-2"
+            titulo="Aplicação per capita"
+            descricao="Este é o valor aplicado em manutenção e desenvolvimento do ensino. O valor da aplicação per capita (por aluno) é calculado de acordo com o número de alunos da rede municipal informado pelo INEP."
+            valor={sumario?.aplicacaoPerCapita}
+            ano={anoExercicio}
+            media={sumario?.participacaoPerCapitaMunicipal}
+            ranking={sumario?.rankingPerCapitaMunicipal}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={sumario}
         className="lg:col-span-2"
         titulo="Limite constitucional"
-        descricao="A Constituição Federal estabelece que o município deve aplicar o limite mínimo de 25% da receita resultante de impostos, incluídas transferências de impostos, para a manutenção e desenvolvimento do ensino."
-        valor={sumario?.aplicacaoPercentual}
-        max={ESCALA_MEDIDOR}
-        faixas={getFaixasLimiteMinimo(LIMITE_MINIMO_EDUCACAO, ESCALA_MEDIDOR)}
-        situacao={getSituacaoLimiteMinimo(
-          sumario?.aplicacaoPercentual,
-          LIMITE_MINIMO_EDUCACAO
+      >
+        {(sumario) => (
+          <MedidorLimite
+            className="lg:col-span-2"
+            titulo="Limite constitucional"
+            descricao="A Constituição Federal estabelece que o município deve aplicar o limite mínimo de 25% da receita resultante de impostos, incluídas transferências de impostos, para a manutenção e desenvolvimento do ensino."
+            valor={sumario?.aplicacaoPercentual}
+            max={ESCALA_MEDIDOR}
+            faixas={getFaixasLimiteMinimo(LIMITE_MINIMO_EDUCACAO, ESCALA_MEDIDOR)}
+            situacao={getSituacaoLimiteMinimo(
+              sumario?.aplicacaoPercentual,
+              LIMITE_MINIMO_EDUCACAO
+            )}
+            texto={getTextoLimiteMinimo(
+              sumario?.aplicacaoPercentual,
+              LIMITE_MINIMO_EDUCACAO,
+              anoExercicio,
+              "da receita"
+            )}
+            nomeMedidor="Limite constitucional"
+          />
         )}
-        texto={getTextoLimiteMinimo(
-          sumario?.aplicacaoPercentual,
-          LIMITE_MINIMO_EDUCACAO,
-          anoExercicio,
-          "da receita"
-        )}
-        nomeMedidor="Limite constitucional"
-      />
+      </CarregarCard>
 
-      <PanelWithDescription
+      <CarregarCard
+        dados={evolucao}
         className="lg:col-span-3"
         titulo="Evolução da aplicação em Educação"
-        descricao="Evolução dos recursos aplicados em educação nos últimos exercícios."
+        altura="300px"
       >
-        <SingleSeriesChart dados={evolucao?.aplicacao ?? null} />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(evolucao) => (
+          <PanelWithDescription
+            className="lg:col-span-3"
+            titulo="Evolução da aplicação em Educação"
+            descricao="Evolução dos recursos aplicados em educação nos últimos exercícios."
+          >
+            <SingleSeriesChart dados={evolucao?.aplicacao ?? null} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={evolucao}
         className="lg:col-span-3"
         titulo="Evolução percentual da aplicação em Educação"
-        descricao="Evolução, em percentuais, dos recursos aplicados em educação nos últimos exercícios."
+        altura="300px"
       >
-        <SingleSeriesChart
-          dados={evolucao?.percentual ?? null}
-          formato="percentual"
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(evolucao) => (
+          <PanelWithDescription
+            className="lg:col-span-3"
+            titulo="Evolução percentual da aplicação em Educação"
+            descricao="Evolução, em percentuais, dos recursos aplicados em educação nos últimos exercícios."
+          >
+            <SingleSeriesChart
+              dados={evolucao?.percentual ?? null}
+              formato="percentual"
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={porAluno}
         className="lg:col-span-6"
         titulo="Evolução da aplicação em Educação por aluno"
-        descricao="Comparativo entre a aplicação de recursos em educação por aluno nos últimos exercícios e a média em todos os municípios."
+        altura="300px"
       >
-        <MultiSeriesChart dados={porAluno} />
-      </PanelWithDescription>
+        {(porAluno) => (
+          <PanelWithDescription
+            className="lg:col-span-6"
+            titulo="Evolução da aplicação em Educação por aluno"
+            descricao="Comparativo entre a aplicação de recursos em educação por aluno nos últimos exercícios e a média em todos os municípios."
+          >
+            <MultiSeriesChart dados={porAluno} />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
 
       <AvisoPagina>
         Para informações sobre escolas, matrículas e profissionais da educação,

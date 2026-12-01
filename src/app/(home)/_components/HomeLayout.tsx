@@ -1,4 +1,3 @@
-import LoadingPage from "@/components/loading/LoadingPage";
 import { ReactNode, Suspense } from "react";
 import { twMerge } from "tailwind-merge";
 import HomeFooter from "./HomeFooter";
@@ -17,7 +16,8 @@ export default function HomeLayout({
         <HomeHeader />
       </header>
       <main className="text-sky-700">
-        <Suspense fallback={<LoadingPage />}>{children}</Suspense>
+        {/* sem fallback de página: cada widget mostra o próprio skeleton */}
+        <Suspense fallback={null}>{children}</Suspense>
       </main>
       <footer className="bg-[#082b54] p-8 text-white">
         <HomeFooter />

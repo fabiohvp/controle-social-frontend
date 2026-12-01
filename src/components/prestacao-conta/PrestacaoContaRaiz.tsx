@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import ExternalLink from "@/components/links/ExternalLink";
 import PanelWithTitle from "@/components/panel/PanelWithTitle";
 import { ItemProcesso, getUrlProcesso } from "@/components/processos/processos";
@@ -56,40 +57,54 @@ function CardChefePoder({ titulo, item }: { titulo: string; item?: ItemProcesso 
  * Prestações de contas anuais do ente (mesmo conteúdo da aba "Prestação de
  * Contas" do site oficial).
  */
-export default async function PrestacaoContaRaiz({ ano, esfera }: Props) {
+/** junta processos do exercício e do anterior, sem repetir */
+function juntarProcessos(atual: ItemProcesso[], anterior: ItemProcesso[]) {
+  const vistos = new Set<number>();
+  return [...atual, ...anterior].filter((i) => {
+    if (vistos.has(i.processo.id)) return false;
+    vistos.add(i.processo.id);
+    return true;
+  });
+}
+
+export default function PrestacaoContaRaiz({ ano, esfera }: Props) {
   if (esfera.tipo === "estado") {
     // como no site oficial: junta o exercício e o anterior (a conta do Governador
     // costuma estar no exercício anterior), sem repetir processos
-    const [atual, anterior] = await Promise.all([
+    // sem await: o card mostra o próprio skeleton até os dados chegarem
+    const itens = Promise.all([
       getProcessosEstado(Number(ano)),
       getProcessosEstado(Number(ano) - 1),
-    ]);
-    const vistos = new Set<number>();
-    const itens = [...atual, ...anterior].filter((i) => {
-      if (vistos.has(i.processo.id)) return false;
-      vistos.add(i.processo.id);
-      return true;
-    });
+    ]).then(([atual, anterior]) => juntarProcessos(atual, anterior));
     return (
-      <PanelWithTitle bodyProps={{ className: "block p-0" }} header="Outras prestações de contas">
-        <TabelaProcessos
-          colunas={["situacao", "processo", "orgao", "classificacao", "responsaveis", "relator", "deliberacao", "recurso"]}
-          itens={itens}
-          vazio={`Ainda não há prestações de contas disponíveis para ${ano}.`}
-        />
-      </PanelWithTitle>
+      <CarregarCard dados={itens} titulo="Outras prestações de contas" altura="300px">
+        {(itens) => (
+          <PanelWithTitle bodyProps={{ className: "block p-0" }} header="Outras prestações de contas">
+            <TabelaProcessos
+              colunas={["situacao", "processo", "orgao", "classificacao", "responsaveis", "relator", "deliberacao", "recurso"]}
+              itens={itens}
+              vazio={`Ainda não há prestações de contas disponíveis para ${ano}.`}
+            />
+          </PanelWithTitle>
+        )}
+      </CarregarCard>
     );
   }
 
-  const [chefes, outras] = await Promise.all([
-    getDadosApiEsfera<ItemProcesso[]>(esfera, Number(ano), "PrestacaoConta/GetProcessosPrefeituraECamara"),
-    getDadosApiEsfera<ItemProcesso[]>(esfera, Number(ano), "PrestacaoConta/GetProcessosOutrasUnidadesGestoras"),
-  ]);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const chefes = getDadosApiEsfera<ItemProcesso[]>(
+    esfera,
+    Number(ano),
+    "PrestacaoConta/GetProcessosPrefeituraECamara"
+  );
+  const outras = getDadosApiEsfera<ItemProcesso[]>(
+    esfera,
+    Number(ano),
+    "PrestacaoConta/GetProcessosOutrasUnidadesGestoras"
+  );
 
   const isCamara = (item: ItemProcesso) =>
     item.processo.unidadesGestoras.some((ug) => ug.codigo.charAt(3) === "L");
-  const camara = chefes?.find(isCamara);
-  const prefeitura = chefes?.find((item) => !isCamara(item));
 
   return (
     <div className="flex flex-col gap-4">
@@ -98,28 +113,48 @@ export default async function PrestacaoContaRaiz({ ano, esfera }: Props) {
           Prestações de contas de chefes de poder <hr />
         </h4>
         <div className="flex flex-col gap-2 md:flex-row">
-          <CardChefePoder item={prefeitura} titulo="Prefeitura Municipal" />
-          <CardChefePoder item={camara} titulo="Câmara Municipal de Vereadores" />
+          <CarregarCard dados={chefes} className="flex-1" titulo="Prefeitura Municipal" altura="150px">
+            {(chefes) => (
+              <CardChefePoder
+                item={chefes?.find((item) => !isCamara(item))}
+                titulo="Prefeitura Municipal"
+              />
+            )}
+          </CarregarCard>
+          <CarregarCard
+            dados={chefes}
+            className="flex-1"
+            titulo="Câmara Municipal de Vereadores"
+            altura="150px"
+          >
+            {(chefes) => (
+              <CardChefePoder item={chefes?.find(isCamara)} titulo="Câmara Municipal de Vereadores" />
+            )}
+          </CarregarCard>
         </div>
       </section>
-      <PanelWithTitle bodyProps={{ className: "block p-0" }} header="Outras prestações de contas">
-        <TabelaProcessos
-          colunas={[
-            "situacao",
-            "entrega",
-            "analise",
-            "processo",
-            "orgao",
-            "classificacao",
-            "responsaveis",
-            "relator",
-            "deliberacao",
-            "recurso",
-          ]}
-          itens={outras ?? []}
-          vazio={`Ainda não há prestações de contas disponíveis para ${ano}.`}
-        />
-      </PanelWithTitle>
+      <CarregarCard dados={outras} titulo="Outras prestações de contas" altura="300px">
+        {(outras) => (
+          <PanelWithTitle bodyProps={{ className: "block p-0" }} header="Outras prestações de contas">
+            <TabelaProcessos
+              colunas={[
+                "situacao",
+                "entrega",
+                "analise",
+                "processo",
+                "orgao",
+                "classificacao",
+                "responsaveis",
+                "relator",
+                "deliberacao",
+                "recurso",
+              ]}
+              itens={outras ?? []}
+              vazio={`Ainda não há prestações de contas disponíveis para ${ano}.`}
+            />
+          </PanelWithTitle>
+        )}
+      </CarregarCard>
     </div>
   );
 }

@@ -32,6 +32,16 @@
       "titulo": "Comparador e indicadores"
     },
     {
+      "description": "Planejamento e realização de receitas e despesas",
+      "href": "/execucao-orcamentaria/receita",
+      "image": {
+        "height": 50,
+        "src": "/icons/execucao-orcamentaria.png",
+        "width": 50
+      },
+      "titulo": "Execução orçamentária"
+    },
+    {
       "description": "Escolha um tema e veja a situação de cada município",
       "href": "/rankings/{municipio-ano}/receita/arrecadada",
       "image": {
@@ -40,16 +50,6 @@
         "width": 50
       },
       "titulo": "Rankings"
-    },
-    {
-      "description": "Planejamento e realização de receitas e despesas",
-      "href": "/execucao-orcamentaria/receita",
-      "image": {
-        "height": 50,
-        "src": "/icons/indicadores.png",
-        "width": 50
-      },
-      "titulo": "Execução orçamentária"
     }
   ]
 }

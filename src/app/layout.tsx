@@ -29,7 +29,8 @@ export default async function RootLayout({
 
   return (
     <html lang="pt-BR">
-      <body className={inter.className}>
+      {/* extensões (ex.: ColorZilla) injetam atributos no body antes da hidratação */}
+      <body className={inter.className} suppressHydrationWarning>
         <GlobalStateProvider value={globalState}>
           {children}
           <CookieBanner />

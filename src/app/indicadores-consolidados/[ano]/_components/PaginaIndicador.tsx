@@ -1,3 +1,4 @@
+import CardSkeleton from "@/components/loading/CardSkeleton";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -49,7 +50,7 @@ export default async function PaginaIndicador({
       </h1>
       {children ?? (
         <Suspense
-          fallback={<div className="h-96 animate-pulse rounded bg-gray-200/60" />}
+          fallback={<CardSkeleton titulo={config.tituloCompleto} altura="384px" />}
         >
           <Tabela slug={slug} ano={ano} />
         </Suspense>

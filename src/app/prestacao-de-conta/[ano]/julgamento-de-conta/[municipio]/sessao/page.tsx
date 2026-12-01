@@ -1,3 +1,5 @@
+import CardSkeleton from "@/components/loading/CardSkeleton";
+import { Suspense } from "react";
 import ExternalLink from "@/components/links/ExternalLink";
 import PanelWithTitleCollapsible from "@/components/panel/PanelWithTitleCollapsible";
 import { Tab } from "@/components/tabs/Tab";
@@ -75,7 +77,19 @@ export default async function Page({
   params: Promise<JulgamentoDeContaPageProps>;
 }) {
   const resolvedParams = await params;
+  // o conteúdo carrega à parte, com o próprio skeleton
+  return (
+    <Suspense fallback={<CardSkeleton altura="400px" />}>
+      <Conteudo resolvedParams={resolvedParams} />
+    </Suspense>
+  );
+}
 
+async function Conteudo({
+  resolvedParams,
+}: {
+  resolvedParams: Awaited<JulgamentoDeContaPageProps>;
+}) {
   const sessoes = await getData({
     ano: resolvedParams.ano,
     municipio: resolvedParams.municipio!,

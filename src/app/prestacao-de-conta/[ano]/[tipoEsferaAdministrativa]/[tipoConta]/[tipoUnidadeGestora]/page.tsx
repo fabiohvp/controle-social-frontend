@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import DashboardLayout from "@/components/layout/dashboard/DashboardLayout";
 import ExternalLink from "@/components/links/ExternalLink";
 import AlertPanel from "@/components/panel/AlertPanel";
@@ -32,13 +33,13 @@ export default async function Page({
   const resolvedParams = await params;
 	const unidadesGestoras = await readJsonFile<UnidadeGestora[]>("data/unidades-gestoras.json");
 
-  const [resumoProcessosRes, situacaoProcessosRes] = await Promise.allSettled([
-    getResumoProcessos(resolvedParams),
-    getSituacaoProcessos(resolvedParams),
-  ]);
-
-  const resumoProcessos = handleSettledPromise(resumoProcessosRes);
-  const situacaoProcessos = handleSettledPromise(situacaoProcessosRes);
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const resumoProcessos = Promise.allSettled([getResumoProcessos(resolvedParams)]).then(
+    ([res]) => handleSettledPromise(res)
+  );
+  const situacaoProcessos = Promise.allSettled([getSituacaoProcessos(resolvedParams)]).then(
+    ([res]) => handleSettledPromise(res)
+  );
 
   return (
     <DashboardLayout
@@ -70,10 +71,18 @@ export default async function Page({
         Prestações de contas anuais submetidas ao TCE-ES <hr />
       </h4>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <RenderResumoProcesso resumoProcessos={resumoProcessos} />
+        <CarregarCard
+          dados={resumoProcessos}
+          titulo="Resumo das situações das prestações de contas anuais"
+          altura="250px"
+        >
+          {(resumoProcessos) => <RenderResumoProcesso resumoProcessos={resumoProcessos} />}
+        </CarregarCard>
         <RenderInformacoes />
       </div>
-      <RenderTable situacaoProcessos={situacaoProcessos} />
+      <CarregarCard dados={situacaoProcessos} altura="300px">
+        {(situacaoProcessos) => <RenderTable situacaoProcessos={situacaoProcessos} />}
+      </CarregarCard>
       <AlertPanel type="info">
         Para ter acesso a diversas outras informações sobre os processos, tais
         como documentos, vídeos, movimentações, etc. basta clicar no número do

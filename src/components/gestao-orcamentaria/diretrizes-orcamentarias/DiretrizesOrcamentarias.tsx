@@ -1,3 +1,4 @@
+import CarregarCard from "@/components/loading/CarregarCard";
 import AlertPanel from "@/components/panel/AlertPanel";
 import { formatFloat } from "@/formatters/number";
 import { EsferaProps } from "@/shared/esfera";
@@ -54,7 +55,7 @@ export function getAnoInicialPpa(ano: number): number {
   return 2018 + Math.floor((ano - 2018) / 4) * 4;
 }
 
-export default async function DiretrizesOrcamentarias({
+export default function DiretrizesOrcamentarias({
   esfera,
   anoExercicio,
 }: EsferaProps) {
@@ -63,15 +64,17 @@ export default async function DiretrizesOrcamentarias({
     anoVigenciaLDO: anoExercicio,
   };
 
-  const [ldos, programas] = await Promise.all([
-    getDadosPlanejamento<Ldo[]>(esfera, "GetLeiDiretrizOrcamentaria", parametros),
-    getDadosPlanejamento<ProgramaLdo[]>(
-      esfera,
-      "GetProgramasLeiDiretrizOrcamentaria",
-      parametros
-    ),
-  ]);
-  const ldo = ldos?.[0];
+  // sem await: cada bloco mostra o próprio skeleton
+  const ldo = getDadosPlanejamento<Ldo[]>(
+    esfera,
+    "GetLeiDiretrizOrcamentaria",
+    parametros
+  ).then((ldos) => ldos?.[0]);
+  const programas = getDadosPlanejamento<ProgramaLdo[]>(
+    esfera,
+    "GetProgramasLeiDiretrizOrcamentaria",
+    parametros
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -90,119 +93,127 @@ export default async function DiretrizesOrcamentarias({
         </strong>
       </AlertPanel>
 
-      {!ldo ? (
-        <AlertPanel type="warning">
-          <strong>Lei de Diretrizes Orçamentárias (LDO) não informada.</strong>{" "}
-          Não há LDO aprovada para o ano selecionado ou as informações ainda não
-          foram enviadas ao TCE-ES.
-        </AlertPanel>
-      ) : (
-        <>
-          <section className="grid grid-cols-1 gap-x-8 gap-y-1 md:grid-cols-2">
-            <Item titulo="Ano Inicio LDO" valor={ldo.anoVigenciaLDO} />
-            <Item titulo="Data Lei" valor={ldo.dataPublicacaoLeiLDO} />
-            <Item titulo="Ano Inicial PPA" valor={ldo.anoInicialPPAVigente} />
-            <Item
-              titulo="Prioritário"
-              valor={ldo.ldoEstabeleceuProgramasPrioritarios}
-            />
-            <Item
-              titulo="Número/Ano Lei"
-              valor={`${ldo.numeroLeiMunicipalLDO} / ${ldo.anoLeiMunicipalLDO}`}
-            />
-            <h3 className="col-span-full mt-3 border-b border-gray-300 pb-1 text-blue-dark">
-              Valores correntes estabelecidos como metas fiscais para o ano de
-              referência:
-            </h3>
-            <Item
-              titulo="Despesa Total"
-              valor={moeda(ldo.valorCorrenteMetaFiscalDespesaTotal)}
-            />
-            <Item
-              titulo="Receita Total"
-              valor={moeda(ldo.valorCorrenteMetaFiscalReceitaTotal)}
-            />
-            <Item
-              titulo="Dívida Consolidada Líquida"
-              valor={moeda(ldo.valorCorrenteMetaFiscalDividaConsolidadaLiquida)}
-            />
-            <Item
-              titulo="Resultado Nominal"
-              valor={moeda(ldo.valorCorrenteMetaFiscalResultadoNominal)}
-            />
-            <Item
-              titulo="Dívida Pública Consolidada"
-              valor={moeda(ldo.valorCorrenteMetaFiscalDividaPublicaConsolidada)}
-            />
-            <Item
-              titulo="Resultado Primário"
-              valor={moeda(ldo.valorCorrenteMetaFiscalResultadoPrimario)}
-            />
-          </section>
+      <CarregarCard dados={ldo} altura="200px">
+        {(ldo) =>
+          !ldo ? (
+            <AlertPanel type="warning">
+              <strong>Lei de Diretrizes Orçamentárias (LDO) não informada.</strong>{" "}
+              Não há LDO aprovada para o ano selecionado ou as informações ainda não
+              foram enviadas ao TCE-ES.
+            </AlertPanel>
+          ) : (
+            <section className="grid grid-cols-1 gap-x-8 gap-y-1 md:grid-cols-2">
+              <Item titulo="Ano Inicio LDO" valor={ldo.anoVigenciaLDO} />
+              <Item titulo="Data Lei" valor={ldo.dataPublicacaoLeiLDO} />
+              <Item titulo="Ano Inicial PPA" valor={ldo.anoInicialPPAVigente} />
+              <Item
+                titulo="Prioritário"
+                valor={ldo.ldoEstabeleceuProgramasPrioritarios}
+              />
+              <Item
+                titulo="Número/Ano Lei"
+                valor={`${ldo.numeroLeiMunicipalLDO} / ${ldo.anoLeiMunicipalLDO}`}
+              />
+              <h3 className="col-span-full mt-3 border-b border-gray-300 pb-1 text-blue-dark">
+                Valores correntes estabelecidos como metas fiscais para o ano de
+                referência:
+              </h3>
+              <Item
+                titulo="Despesa Total"
+                valor={moeda(ldo.valorCorrenteMetaFiscalDespesaTotal)}
+              />
+              <Item
+                titulo="Receita Total"
+                valor={moeda(ldo.valorCorrenteMetaFiscalReceitaTotal)}
+              />
+              <Item
+                titulo="Dívida Consolidada Líquida"
+                valor={moeda(ldo.valorCorrenteMetaFiscalDividaConsolidadaLiquida)}
+              />
+              <Item
+                titulo="Resultado Nominal"
+                valor={moeda(ldo.valorCorrenteMetaFiscalResultadoNominal)}
+              />
+              <Item
+                titulo="Dívida Pública Consolidada"
+                valor={moeda(ldo.valorCorrenteMetaFiscalDividaPublicaConsolidada)}
+              />
+              <Item
+                titulo="Resultado Primário"
+                valor={moeda(ldo.valorCorrenteMetaFiscalResultadoPrimario)}
+              />
+            </section>
+          )
+        }
+      </CarregarCard>
 
-          <section>
-            <h3 className="border-b border-gray-300 pb-1 text-blue-dark">
-              Programas Prioritários:
-            </h3>
-            {!programas?.length ? (
-              <AlertPanel type="warning" className="mt-2 min-h-0">
-                A Lei de Diretrizes Orçamentárias (LDO) não estabeleceu programas
-                prioritários para esse ano.
-              </AlertPanel>
-            ) : (
-              <div className="mt-2 overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b bg-gray-100">
-                      {[
-                        "Código",
-                        "Descrição",
-                        "Caráter",
-                        "Planejado",
-                        "Executado",
-                        "Executado (%)",
-                        "Planejado Acum.",
-                        "Executado Acum.",
-                        "Executado Acum. (%)",
-                      ].map((coluna) => (
-                        <th key={coluna} className="p-2">
-                          {coluna}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {programas.map((programa) => (
-                      <tr
-                        key={programa.codigoPrograma}
-                        className="border-b odd:bg-white even:bg-gray-50"
-                      >
-                        <td className="p-2">{programa.codigoPrograma}</td>
-                        <td className="p-2">{programa.descricaoPrograma}</td>
-                        <td className="p-2">{programa.caraterPrograma}</td>
-                        <td className="p-2">{moeda(programa.valorPlanejado)}</td>
-                        <td className="p-2">{moeda(programa.valorExecutado)}</td>
-                        <td className="p-2">
-                          {percentual(programa.percentualExecutado)}
-                        </td>
-                        <td className="p-2">
-                          {moeda(programa.valorPlanejadoAcumulado)}
-                        </td>
-                        <td className="p-2">
-                          {moeda(programa.valorExecutadoAcumulado)}
-                        </td>
-                        <td className="p-2">
-                          {percentual(programa.percentualExecutadoAcumulado)}
-                        </td>
+      <CarregarCard dados={Promise.all([ldo, programas])} altura="300px">
+        {([ldo, programas]) =>
+          ldo && (
+            <section>
+              <h3 className="border-b border-gray-300 pb-1 text-blue-dark">
+                Programas Prioritários:
+              </h3>
+              {!programas?.length ? (
+                <AlertPanel type="warning" className="mt-2 min-h-0">
+                  A Lei de Diretrizes Orçamentárias (LDO) não estabeleceu programas
+                  prioritários para esse ano.
+                </AlertPanel>
+              ) : (
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b bg-gray-100">
+                        {[
+                          "Código",
+                          "Descrição",
+                          "Caráter",
+                          "Planejado",
+                          "Executado",
+                          "Executado (%)",
+                          "Planejado Acum.",
+                          "Executado Acum.",
+                          "Executado Acum. (%)",
+                        ].map((coluna) => (
+                          <th key={coluna} className="p-2">
+                            {coluna}
+                          </th>
+                        ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </>
-      )}
+                    </thead>
+                    <tbody>
+                      {programas.map((programa) => (
+                        <tr
+                          key={programa.codigoPrograma}
+                          className="border-b odd:bg-white even:bg-gray-50"
+                        >
+                          <td className="p-2">{programa.codigoPrograma}</td>
+                          <td className="p-2">{programa.descricaoPrograma}</td>
+                          <td className="p-2">{programa.caraterPrograma}</td>
+                          <td className="p-2">{moeda(programa.valorPlanejado)}</td>
+                          <td className="p-2">{moeda(programa.valorExecutado)}</td>
+                          <td className="p-2">
+                            {percentual(programa.percentualExecutado)}
+                          </td>
+                          <td className="p-2">
+                            {moeda(programa.valorPlanejadoAcumulado)}
+                          </td>
+                          <td className="p-2">
+                            {moeda(programa.valorExecutadoAcumulado)}
+                          </td>
+                          <td className="p-2">
+                            {percentual(programa.percentualExecutadoAcumulado)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )
+        }
+      </CarregarCard>
     </div>
   );
 }

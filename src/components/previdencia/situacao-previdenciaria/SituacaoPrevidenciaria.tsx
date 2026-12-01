@@ -4,6 +4,7 @@ import { ENV } from "@/shared/env";
 import { MultiSerie } from "@/types/Serie";
 import { FaAward, FaBalanceScale, FaCheckDouble, FaEye } from "react-icons/fa";
 import { PrevidenciaProps } from "../previdenciaApi";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 type ItemIsp = {
   idIndicador?: number;
@@ -33,64 +34,107 @@ async function getEvolucao(idEsfera: number, ano: number) {
   }
 }
 
-export default async function SituacaoPrevidenciaria(props: PrevidenciaProps) {
-  const { esfera, anoExercicio } = props;
-  const [ispData, evolucao] = await Promise.all([
-    getIsp(esfera.idEsferaAdministrativa, anoExercicio),
-    getEvolucao(esfera.idEsferaAdministrativa, anoExercicio),
-  ]);
+function getConceitos(ispData: ItemIsp[]) {
+  return {
+    conceitoGeral: ispData.find((i) => i.descricao === "Conceito")?.valor ?? "A",
+    gestao: ispData.find((i) => i.descricao?.includes("Gestao"))?.valor ?? "A",
+    financeiro: ispData.find((i) => i.descricao?.includes("Financeir"))?.valor ?? "B",
+    atuarial: ispData.find((i) => i.descricao?.includes("Atuaria"))?.valor ?? "A",
+  };
+}
 
-  const conceitoGeral = ispData.find((i) => i.descricao === "Conceito")?.valor ?? "A";
-  const gestao = ispData.find((i) => i.descricao?.includes("Gestao"))?.valor ?? "A";
-  const financeiro = ispData.find((i) => i.descricao?.includes("Financeir"))?.valor ?? "B";
-  const atuarial = ispData.find((i) => i.descricao?.includes("Atuaria"))?.valor ?? "A";
+export default function SituacaoPrevidenciaria(props: PrevidenciaProps) {
+  const { esfera, anoExercicio } = props;
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const isp = getIsp(esfera.idEsferaAdministrativa, anoExercicio).then(getConceitos);
+  const evolucao = getEvolucao(esfera.idEsferaAdministrativa, anoExercicio);
 
   return (
     <div className="flex flex-col gap-4" id="situacao-previdenciaria">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center">
-          <FaAward className="text-2xl text-blue-600 mb-2" />
-          <div className="text-xs text-gray-500 font-semibold uppercase">
-            Índice ISP Geral
-          </div>
-          <div className="text-3xl font-extrabold text-blue-700 mt-1">
-            Conceito {conceitoGeral}
-          </div>
-        </div>
+        <CarregarCard
+          dados={isp}
+          className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center"
+          altura="110px"
+        >
+          {({ conceitoGeral, gestao, financeiro, atuarial }) => (
+            <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center">
+              <FaAward className="text-2xl text-blue-600 mb-2" />
+              <div className="text-xs text-gray-500 font-semibold uppercase">
+                Índice ISP Geral
+              </div>
+              <div className="text-3xl font-extrabold text-blue-700 mt-1">
+                Conceito {conceitoGeral}
+              </div>
+            </div>
+          )}
+        </CarregarCard>
 
-        <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center">
-          <FaEye className="text-2xl text-teal-600 mb-2" />
-          <div className="text-xs text-gray-500 font-semibold uppercase">
-            Gestão e Transparência
-          </div>
-          <div className="text-2xl font-bold text-gray-800 mt-1">{gestao}</div>
-        </div>
+        <CarregarCard
+          dados={isp}
+          className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center"
+          altura="110px"
+        >
+          {({ conceitoGeral, gestao, financeiro, atuarial }) => (
+            <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center">
+              <FaEye className="text-2xl text-teal-600 mb-2" />
+              <div className="text-xs text-gray-500 font-semibold uppercase">
+                Gestão e Transparência
+              </div>
+              <div className="text-2xl font-bold text-gray-800 mt-1">{gestao}</div>
+            </div>
+          )}
+        </CarregarCard>
 
-        <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center">
-          <FaBalanceScale className="text-2xl text-amber-600 mb-2" />
-          <div className="text-xs text-gray-500 font-semibold uppercase">
-            Situação Financeira
-          </div>
-          <div className="text-2xl font-bold text-gray-800 mt-1">{financeiro}</div>
-        </div>
+        <CarregarCard
+          dados={isp}
+          className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center"
+          altura="110px"
+        >
+          {({ conceitoGeral, gestao, financeiro, atuarial }) => (
+            <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center">
+              <FaBalanceScale className="text-2xl text-amber-600 mb-2" />
+              <div className="text-xs text-gray-500 font-semibold uppercase">
+                Situação Financeira
+              </div>
+              <div className="text-2xl font-bold text-gray-800 mt-1">{financeiro}</div>
+            </div>
+          )}
+        </CarregarCard>
 
-        <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center">
-          <FaCheckDouble className="text-2xl text-indigo-600 mb-2" />
-          <div className="text-xs text-gray-500 font-semibold uppercase">
-            Situação Atuarial
-          </div>
-          <div className="text-2xl font-bold text-gray-800 mt-1">{atuarial}</div>
-        </div>
+        <CarregarCard
+          dados={isp}
+          className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center"
+          altura="110px"
+        >
+          {({ conceitoGeral, gestao, financeiro, atuarial }) => (
+            <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex flex-col items-center justify-center text-center">
+              <FaCheckDouble className="text-2xl text-indigo-600 mb-2" />
+              <div className="text-xs text-gray-500 font-semibold uppercase">
+                Situação Atuarial
+              </div>
+              <div className="text-2xl font-bold text-gray-800 mt-1">{atuarial}</div>
+            </div>
+          )}
+        </CarregarCard>
       </div>
 
-      {evolucao && (
-        <PanelWithDescription
-          titulo="Evolução do ISP - Índice de Situação Previdenciária"
-          descricao="O ISP é apurado anualmente pela Secretaria Especial de Previdência e Trabalho (SEPRT) e sintetiza a adequação da gestão, equilíbrio financeiro e atuarial do RPPS."
-        >
-          <MultiSeriesChart dados={evolucao} />
-        </PanelWithDescription>
-      )}
+      <CarregarCard
+        dados={evolucao}
+        titulo="Evolução do ISP - Índice de Situação Previdenciária"
+        altura="250px"
+      >
+        {(evolucao) =>
+          evolucao && (
+          <PanelWithDescription
+            titulo="Evolução do ISP - Índice de Situação Previdenciária"
+            descricao="O ISP é apurado anualmente pela Secretaria Especial de Previdência e Trabalho (SEPRT) e sintetiza a adequação da gestão, equilíbrio financeiro e atuarial do RPPS."
+          >
+            <MultiSeriesChart dados={evolucao} />
+          </PanelWithDescription>
+          )
+        }
+      </CarregarCard>
     </div>
   );
 }

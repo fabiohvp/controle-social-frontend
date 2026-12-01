@@ -1,3 +1,5 @@
+import CardSkeleton from "@/components/loading/CardSkeleton";
+import { Suspense } from "react";
 import {
   CardsBeneficiariosWidget,
   EvolucaoBeneficiariosPorVinculoWidget,
@@ -58,22 +60,46 @@ export default async function Page({ params }: Props) {
           <hr className="my-2" />
         </div>
 
-        <CardsBeneficiariosWidget filtros={filtros} tipo="inativos" />
+        <Suspense fallback={<CardSkeleton altura="110px" />}>
+
+          <CardsBeneficiariosWidget filtros={filtros} tipo="inativos" />
+
+        </Suspense>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <HomensMulheresBeneficiariosWidget filtros={filtros} tipo="inativos" />
-          <FaixaEtariaBeneficiariosWidget filtros={filtros} tipo="inativos" />
-          <EvolucaoBeneficiariosPorVinculoWidget filtros={filtros} tipo="inativos" />
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <HomensMulheresBeneficiariosWidget filtros={filtros} tipo="inativos" />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <FaixaEtariaBeneficiariosWidget filtros={filtros} tipo="inativos" />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <EvolucaoBeneficiariosPorVinculoWidget filtros={filtros} tipo="inativos" />
+          </Suspense>
         </div>
-        <CardsBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
+        <Suspense fallback={<CardSkeleton altura="110px" />}>
+          <CardsBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
+        </Suspense>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <HomensMulheresBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
-          <FaixaEtariaBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
-          <EvolucaoBeneficiariosPorVinculoWidget filtros={filtros} tipo="pensionistas" />
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <HomensMulheresBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <FaixaEtariaBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <EvolucaoBeneficiariosPorVinculoWidget filtros={filtros} tipo="pensionistas" />
+          </Suspense>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <EvolucaoPagamentosBeneficiariosWidget filtros={filtros} />
-          <EvolucaoPagamentosBeneficiariosWidget filtros={filtros} acumulado />
-          <EvolucaoQuantidadeBeneficiariosWidget filtros={filtros} />
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <EvolucaoPagamentosBeneficiariosWidget filtros={filtros} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <EvolucaoPagamentosBeneficiariosWidget filtros={filtros} acumulado />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton altura="300px" />}>
+            <EvolucaoQuantidadeBeneficiariosWidget filtros={filtros} />
+          </Suspense>
         </div>
       </div>
     </DashboardLayout>

@@ -11,6 +11,7 @@ import ComposicaoChart from "../_shared/ComposicaoChart";
 import { getVariacaoAnual } from "../_shared/series";
 import { TreemapNo } from "../_shared/TreemapChart";
 import DistribuicaoDespesas from "./DistribuicaoDespesas";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 /*
  * Gestão orçamentária > Despesas, igual para município e estado (site oficial:
@@ -51,54 +52,50 @@ function getSerieDespesaPaga(dados: DespesaPaga[] | null) {
   );
 }
 
-export default async function Despesas({ esfera, anoExercicio }: EsferaProps) {
+function getResumo(sumario: SumarioDespesa | null): Sumario | null {
+  return (
+    sumario && {
+      valor: sumario.valor,
+      participacaoMunicipal: sumario.participacaoMunicipal,
+      rankingMunicipal: sumario.rankingMunicipal,
+      perCapita: sumario.valorPerCapita,
+      participacaoPerCapitaMunicipal: sumario.participacaoPerCapitaMunicipal,
+      rankingPerCapitaMunicipal: sumario.rankingPerCapitaMunicipal,
+    }
+  );
+}
+
+export default function Despesas({ esfera, anoExercicio }: EsferaProps) {
   const get = <T,>(recurso: string) =>
     getDadosApiEsfera<T>(esfera, anoExercicio, recurso);
 
-  const [
-    sumario,
-    composicao,
-    receitaXDespesa,
-    evolucaoAnual,
-    despesaPaga,
-    evolucaoMensal,
-    correntes,
-    capital,
-    treemapFuncional,
-    treemapNatureza,
-  ] = await Promise.all([
-    get<SumarioDespesa>("Despesa/GetSumarioLiquidada"),
-    get<{ name: string; value: number }[]>(
-      "Despesa/GetMaioresDespesasLiquidadasPorFuncao"
-    ),
-    get<SerieItem[]>(
-      "ReceitaDespesa/GetReceitaXDespesaPorEsferaAdministrativaBarrasHorizontais"
-    ),
-    get<MultiSerie>(
-      "ReceitaDespesa/GetEvolucaoAnualReceitaArrecadadaXDespesaEmpenhadaXLiquidadaPorEsferaAdministrativa"
-    ),
-    get<DespesaPaga[]>(
-      "Despesa/GetEvolucaoAnualDespesaPagaPorEsferaAdministrativa"
-    ),
-    get<MultiSerie>("ReceitaDespesa/GetEvolucaoMensalReceitaDespesaMultiseries"),
-    get<SerieItem[]>("Despesa/GetEvolucaoMensalDespesasCorrente"),
-    get<SerieItem[]>("Despesa/GetEvolucaoMensalDespesasCapital"),
-    get<TreemapNo[]>(
-      "Despesa/GetTreemapDespesaLiquidadaPorClassificacaoFuncional"
-    ),
-    get<TreemapNo[]>(
-      "Despesa/GetTreemapDespesaLiquidadaPorClassificacaoNatureza"
-    ),
-  ]);
-
-  const resumo: Sumario | null = sumario && {
-    valor: sumario.valor,
-    participacaoMunicipal: sumario.participacaoMunicipal,
-    rankingMunicipal: sumario.rankingMunicipal,
-    perCapita: sumario.valorPerCapita,
-    participacaoPerCapitaMunicipal: sumario.participacaoPerCapitaMunicipal,
-    rankingPerCapitaMunicipal: sumario.rankingPerCapitaMunicipal,
-  };
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const resumo = get<SumarioDespesa>("Despesa/GetSumarioLiquidada").then(
+    getResumo
+  );
+  const composicao = get<{ name: string; value: number }[]>(
+    "Despesa/GetMaioresDespesasLiquidadasPorFuncao"
+  );
+  const receitaXDespesa = get<SerieItem[]>(
+    "ReceitaDespesa/GetReceitaXDespesaPorEsferaAdministrativaBarrasHorizontais"
+  );
+  const evolucaoAnual = get<MultiSerie>(
+    "ReceitaDespesa/GetEvolucaoAnualReceitaArrecadadaXDespesaEmpenhadaXLiquidadaPorEsferaAdministrativa"
+  );
+  const despesaPaga = get<DespesaPaga[]>(
+    "Despesa/GetEvolucaoAnualDespesaPagaPorEsferaAdministrativa"
+  );
+  const evolucaoMensal = get<MultiSerie>(
+    "ReceitaDespesa/GetEvolucaoMensalReceitaDespesaMultiseries"
+  );
+  const correntes = get<SerieItem[]>("Despesa/GetEvolucaoMensalDespesasCorrente");
+  const capital = get<SerieItem[]>("Despesa/GetEvolucaoMensalDespesasCapital");
+  const treemapFuncional = get<TreemapNo[]>(
+    "Despesa/GetTreemapDespesaLiquidadaPorClassificacaoFuncional"
+  );
+  const treemapNatureza = get<TreemapNo[]>(
+    "Despesa/GetTreemapDespesaLiquidadaPorClassificacaoNatureza"
+  );
   const entePossessivo =
     esfera.tipo === "estado" ? "do Estado" : "do município";
 
@@ -126,84 +123,162 @@ export default async function Despesas({ esfera, anoExercicio }: EsferaProps) {
       </AlertPanel>
 
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-6">
-        <CardResumo
+        <CarregarCard
+          dados={resumo}
           className="lg:col-span-2"
           titulo="Despesa Liquidada"
-          descricao="Despesa liquidada é a fase da despesa orçamentária em que se verifica o direito adquirido pelo credor, com base nos títulos e documentos comprobatórios da entrega do material, da prestação do serviço ou da execução da obra. As despesas intraorçamentárias estão inclusas."
-          ano={anoExercicio}
-          sumario={resumo}
-        />
-        <PanelWithDescription
+        >
+          {(resumo) => (
+            <CardResumo
+              className="lg:col-span-2"
+              titulo="Despesa Liquidada"
+              descricao="Despesa liquidada é a fase da despesa orçamentária em que se verifica o direito adquirido pelo credor, com base nos títulos e documentos comprobatórios da entrega do material, da prestação do serviço ou da execução da obra. As despesas intraorçamentárias estão inclusas."
+              ano={anoExercicio}
+              sumario={resumo}
+            />
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={composicao}
           className="lg:col-span-2"
           titulo="Composição da Despesa Liquidada"
-          descricao="Composição das despesas liquidadas, classificadas por função."
         >
-          <ComposicaoChart dados={composicao} ano={anoExercicio} />
-        </PanelWithDescription>
-        <PanelWithDescription
+          {(composicao) => (
+            <PanelWithDescription
+              className="lg:col-span-2"
+              titulo="Composição da Despesa Liquidada"
+              descricao="Composição das despesas liquidadas, classificadas por função."
+            >
+              <ComposicaoChart dados={composicao} ano={anoExercicio} />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={receitaXDespesa}
           className="lg:col-span-2"
           titulo="Receitas X Despesas"
-          descricao={`Comparativo entre as receitas e despesas ${entePossessivo}.`}
         >
-          <BarrasHorizontaisChart dados={receitaXDespesa} ano={anoExercicio} />
-        </PanelWithDescription>
+          {(receitaXDespesa) => (
+            <PanelWithDescription
+              className="lg:col-span-2"
+              titulo="Receitas X Despesas"
+              descricao={`Comparativo entre as receitas e despesas ${entePossessivo}.`}
+            >
+              <BarrasHorizontaisChart dados={receitaXDespesa} ano={anoExercicio} />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={evolucaoAnual}
           className="lg:col-span-3"
           titulo="Evolução Despesas Empenhadas X Despesas Liquidadas X Despesas Pagas"
-          descricao="Possibilita comparar os gastos realizados com o montante arrecadado no exercício e identificar a ocorrência de déficit (despesa maior que receita) ou superávit (receita maior que despesa)."
+          altura="250px"
         >
-          <MultiSeriesChart
-            dados={evolucaoAnual}
-            seriesConfig={configAnual}
-            cores={COLOR.padraoRange}
-          />
-        </PanelWithDescription>
-        <PanelWithDescription
+          {(evolucaoAnual) => (
+            <PanelWithDescription
+              className="lg:col-span-3"
+              titulo="Evolução Despesas Empenhadas X Despesas Liquidadas X Despesas Pagas"
+              descricao="Possibilita comparar os gastos realizados com o montante arrecadado no exercício e identificar a ocorrência de déficit (despesa maior que receita) ou superávit (receita maior que despesa)."
+            >
+              <MultiSeriesChart
+                dados={evolucaoAnual}
+                seriesConfig={configAnual}
+                cores={COLOR.padraoRange}
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={despesaPaga}
           className="lg:col-span-3"
           titulo="Despesas pagas em relação ao ano anterior"
-          descricao="Possibilita comparar o valor da despesa paga no ano em relação à despesa paga no ano anterior."
+          altura="250px"
         >
-          <SingleSeriesChart
-            dados={getVariacaoAnual(getSerieDespesaPaga(despesaPaga))}
-            tipo="bar"
-            formato="percentual"
-            negativoVermelho
-          />
-        </PanelWithDescription>
+          {(despesaPaga) => (
+            <PanelWithDescription
+              className="lg:col-span-3"
+              titulo="Despesas pagas em relação ao ano anterior"
+              descricao="Possibilita comparar o valor da despesa paga no ano em relação à despesa paga no ano anterior."
+            >
+              <SingleSeriesChart
+                dados={getVariacaoAnual(getSerieDespesaPaga(despesaPaga))}
+                tipo="bar"
+                formato="percentual"
+                negativoVermelho
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={evolucaoMensal}
           className="lg:col-span-6"
           titulo="Evolução mensal das Despesas"
-          descricao="Possibilita comparar os gastos realizados com o montante arrecadado no mês e identificar a ocorrência de déficit (despesa maior que receita) ou superávit (receita maior que a despesa)."
+          altura="250px"
         >
-          <MultiSeriesChart
-            dados={evolucaoMensal}
-            seriesConfig={configMensal}
-            cores={COLOR.padraoRange}
-            corrigirIpca={anoExercicio}
-          />
-        </PanelWithDescription>
+          {(evolucaoMensal) => (
+            <PanelWithDescription
+              className="lg:col-span-6"
+              titulo="Evolução mensal das Despesas"
+              descricao="Possibilita comparar os gastos realizados com o montante arrecadado no mês e identificar a ocorrência de déficit (despesa maior que receita) ou superávit (receita maior que a despesa)."
+            >
+              <MultiSeriesChart
+                dados={evolucaoMensal}
+                seriesConfig={configMensal}
+                cores={COLOR.padraoRange}
+                corrigirIpca={anoExercicio}
+              />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
 
-        <PanelWithDescription
+        <CarregarCard
+          dados={correntes}
           className="lg:col-span-3"
           titulo="Despesas Correntes"
-          descricao="Evolução das despesas que não contribuem, diretamente, para a formação ou aquisição de um bem de capital, tais como remunerações de servidores, custeio dos órgãos públicos e pagamento de juros."
+          altura="250px"
         >
-          <SingleSeriesChart dados={correntes} tipo="bar" />
-        </PanelWithDescription>
-        <PanelWithDescription
+          {(correntes) => (
+            <PanelWithDescription
+              className="lg:col-span-3"
+              titulo="Despesas Correntes"
+              descricao="Evolução das despesas que não contribuem, diretamente, para a formação ou aquisição de um bem de capital, tais como remunerações de servidores, custeio dos órgãos públicos e pagamento de juros."
+            >
+              <SingleSeriesChart dados={correntes} tipo="bar" />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
+        <CarregarCard
+          dados={capital}
           className="lg:col-span-3"
           titulo="Despesas de Capital"
-          descricao="Evolução das despesas que contribuem, diretamente, para a formação ou aquisição de um bem de capital, tais como investimentos, aquisições de imóveis já em utilização e amortização de dívida."
+          altura="250px"
         >
-          <SingleSeriesChart dados={capital} tipo="bar" />
-        </PanelWithDescription>
+          {(capital) => (
+            <PanelWithDescription
+              className="lg:col-span-3"
+              titulo="Despesas de Capital"
+              descricao="Evolução das despesas que contribuem, diretamente, para a formação ou aquisição de um bem de capital, tais como investimentos, aquisições de imóveis já em utilização e amortização de dívida."
+            >
+              <SingleSeriesChart dados={capital} tipo="bar" />
+            </PanelWithDescription>
+          )}
+        </CarregarCard>
 
-        <DistribuicaoDespesas
-          funcional={treemapFuncional}
-          natureza={treemapNatureza}
-        />
+        <CarregarCard
+          dados={Promise.all([treemapFuncional, treemapNatureza])}
+          className="lg:col-span-6"
+          titulo="Distribuição das despesas liquidadas por:"
+          altura="350px"
+        >
+          {([treemapFuncional, treemapNatureza]) => (
+            <DistribuicaoDespesas
+              funcional={treemapFuncional}
+              natureza={treemapNatureza}
+            />
+          )}
+        </CarregarCard>
       </div>
     </div>
   );

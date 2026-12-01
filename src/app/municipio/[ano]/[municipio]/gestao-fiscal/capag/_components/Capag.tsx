@@ -17,6 +17,7 @@ import MedidorLimite, {
 } from "@/components/gestao-fiscal/_comum/MedidorLimite";
 import NotaCirculo from "@/components/gestao-fiscal/_comum/NotaCirculo";
 import ValorDinheiro from "@/components/gestao-fiscal/_comum/ValorDinheiro";
+import CarregarCard from "@/components/loading/CarregarCard";
 
 /*
  * Gestão fiscal > CAPAG - Capacidade de pagamento TCEES (site oficial: Capag).
@@ -134,30 +135,34 @@ function CardComponentes({
   );
 }
 
-export default async function Capag({ esfera, anoExercicio }: EsferaProps) {
+const situacaoPorFaixa = (
+  valor: number | null,
+  laranja: number,
+  vermelho: number
+): SituacaoMedidor =>
+  valor === null ? "ok" : valor >= vermelho ? "ruim" : valor >= laranja ? "alerta" : "ok";
+
+const getSituacaoLiquidez = (liquidez: number | null): SituacaoMedidor =>
+  liquidez === null ? "ok" : liquidez <= 0 ? "ruim" : liquidez < 5 ? "alerta" : "ok";
+
+function getIndicadores(classificacao: Classificacao | null) {
+  return {
+    endividamento: percentualParaNumero(classificacao?.valorEndividamento),
+    poupancaCorrente: percentualParaNumero(classificacao?.valorPoupancaCorrente),
+    liquidez: percentualParaNumero(classificacao?.valorLiquidez),
+  };
+}
+
+export default function Capag({ esfera, anoExercicio }: EsferaProps) {
   const get = <T,>(recurso: string) =>
     getDadosApiController<T>(`CAPAGControllers/CAPAG/${recurso}`, esfera, anoExercicio);
 
-  const [classificacao, mensais, anuais, poupanca] = await Promise.all([
-    get<Classificacao>("GetClassificacaoCapag"),
-    get<Graficos>("GetGraficosEvolucaoMensalCapag"),
-    get<GraficosAnuais>("GetGraficosEvolucaoAnualCapag"),
-    get<MultiSerie>("GetEvolucaoAnualPoupancaCorrente"),
-  ]);
-
-  const endividamento = percentualParaNumero(classificacao?.valorEndividamento);
-  const poupancaCorrente = percentualParaNumero(classificacao?.valorPoupancaCorrente);
-  const liquidez = percentualParaNumero(classificacao?.valorLiquidez);
-
-  const situacaoPorFaixa = (
-    valor: number | null,
-    laranja: number,
-    vermelho: number
-  ): SituacaoMedidor =>
-    valor === null ? "ok" : valor >= vermelho ? "ruim" : valor >= laranja ? "alerta" : "ok";
-
-  const situacaoLiquidez: SituacaoMedidor =
-    liquidez === null ? "ok" : liquidez <= 0 ? "ruim" : liquidez < 5 ? "alerta" : "ok";
+  // sem await: cada card aguarda só os próprios dados (skeleton individual)
+  const classificacao = get<Classificacao>("GetClassificacaoCapag");
+  const mensais = get<Graficos>("GetGraficosEvolucaoMensalCapag");
+  const anuais = get<GraficosAnuais>("GetGraficosEvolucaoAnualCapag");
+  const poupanca = get<MultiSerie>("GetEvolucaoAnualPoupancaCorrente");
+  const indicadores = classificacao.then(getIndicadores);
 
   return (
     <div className="grid grid-cols-1 gap-2 md:grid-cols-12">
@@ -185,182 +190,303 @@ export default async function Capag({ esfera, anoExercicio }: EsferaProps) {
       </AvisoPagina>
 
       <SectionTitle>Capacidade de Pagamento</SectionTitle>
-      <CardNotaCapag dados={classificacao} />
-      <EvolucaoNotas
+      <CarregarCard
+        dados={classificacao}
+        className="md:col-span-6 lg:col-span-3"
+        altura="200px"
+      >
+        {(classificacao) => (
+          <CardNotaCapag dados={classificacao} />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={anuais}
         className="md:col-span-6 lg:col-span-4"
         titulo="Evolução anual da capacidade de pagamento"
-        dados={anuais?.capag ?? null}
-      />
-      <EvolucaoNotas
+        altura="200px"
+      >
+        {(anuais) => (
+          <EvolucaoNotas
+            className="md:col-span-6 lg:col-span-4"
+            titulo="Evolução anual da capacidade de pagamento"
+            dados={anuais?.capag ?? null}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={mensais}
         className="md:col-span-12 lg:col-span-5"
         titulo="Evolução mensal da capacidade de pagamento"
-        dados={mensais?.capag ?? null}
-      />
+        altura="200px"
+      >
+        {(mensais) => (
+          <EvolucaoNotas
+            className="md:col-span-12 lg:col-span-5"
+            titulo="Evolução mensal da capacidade de pagamento"
+            dados={mensais?.capag ?? null}
+          />
+        )}
+      </CarregarCard>
 
       <SectionTitle>Indicadores</SectionTitle>
-      <CardComponentes
+      <CarregarCard
+        dados={classificacao}
+        className="md:col-span-6 lg:col-span-3"
         titulo="Componentes de endividamento"
-        descricao="O Endividamento é calculado pelo divisão entre Dívida Consolidada e Receita Corrente Líquida."
-        principal={{
-          valor: classificacao?.valorEndividamentoDCB,
-          legenda: "dívida consolidada bruta",
-        }}
-        outros={[
-          {
-            valor: classificacao?.valorEndividamentoRCL,
-            legenda: "receita corrente líquida",
-          },
-        ]}
-        ano={anoExercicio}
-      />
-      <MedidorLimite
+        altura="200px"
+      >
+        {(classificacao) => (
+          <CardComponentes
+            titulo="Componentes de endividamento"
+            descricao="O Endividamento é calculado pelo divisão entre Dívida Consolidada e Receita Corrente Líquida."
+            principal={{
+              valor: classificacao?.valorEndividamentoDCB,
+              legenda: "dívida consolidada bruta",
+            }}
+            outros={[
+              {
+                valor: classificacao?.valorEndividamentoRCL,
+                legenda: "receita corrente líquida",
+              },
+            ]}
+            ano={anoExercicio}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={indicadores}
         className="md:col-span-6 lg:col-span-3"
         titulo="Endividamento"
-        descricao="Classificação obtida no indicador Endividamento ou Dívida Consolidada (DC). Nota A, se DC < 60%; Nota B, se 60% <= DC < 100%; e Nota C, se DC >= 100%."
-        valor={endividamento}
-        max={110}
-        faixas={[
-          { ate: 60, cor: COR_MEDIDOR.ok, rotulo: "60%" },
-          { ate: 100, cor: COR_MEDIDOR.alerta, rotulo: "100%" },
-          { ate: 110, cor: COR_MEDIDOR.ruim },
-        ]}
-        situacao={situacaoPorFaixa(endividamento, 60, 100)}
-        legenda="A, se < 60%; B, se >= 60% e < 100%; C se >= 100%"
-        nomeMedidor="Endividamento"
-      />
-      <PanelWithDescription
+      >
+        {({ endividamento, poupancaCorrente, liquidez }) => (
+          <MedidorLimite
+            className="md:col-span-6 lg:col-span-3"
+            titulo="Endividamento"
+            descricao="Classificação obtida no indicador Endividamento ou Dívida Consolidada (DC). Nota A, se DC < 60%; Nota B, se 60% <= DC < 100%; e Nota C, se DC >= 100%."
+            valor={endividamento}
+            max={110}
+            faixas={[
+              { ate: 60, cor: COR_MEDIDOR.ok, rotulo: "60%" },
+              { ate: 100, cor: COR_MEDIDOR.alerta, rotulo: "100%" },
+              { ate: 110, cor: COR_MEDIDOR.ruim },
+            ]}
+            situacao={situacaoPorFaixa(endividamento, 60, 100)}
+            legenda="A, se < 60%; B, se >= 60% e < 100%; C se >= 100%"
+            nomeMedidor="Endividamento"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={mensais}
         className="lg:col-span-6"
         titulo="Evolução mensal do endividamento"
-        descricao="Evolução mensal da Dívida Consolidada e da Receita Corrente Líquida."
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={mensais?.endividamento ?? null}
-          corrigirIpca={anoExercicio}
-          cores={["#607D8B", "#3D4C57"]}
-        />
-      </PanelWithDescription>
+        {(mensais) => (
+          <PanelWithDescription
+            className="lg:col-span-6"
+            titulo="Evolução mensal do endividamento"
+            descricao="Evolução mensal da Dívida Consolidada e da Receita Corrente Líquida."
+          >
+            <MultiSeriesChart
+              dados={mensais?.endividamento ?? null}
+              corrigirIpca={anoExercicio}
+              cores={["#607D8B", "#3D4C57"]}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
 
-      <CardComponentes
+      <CarregarCard
+        dados={classificacao}
+        className="md:col-span-6 lg:col-span-3"
         titulo="Componentes de liquidez relativa"
-        descricao="A liquidez relativa (LR) é calculada subtraindo Obrigações Financeiras (OF) de Disponibilidade de Caixa Bruta (DCB) e somando a Insuficiência de Caixa em Fontes Vinculadas (ICFV). Na sequência divide-se o resultado pela Receita Corrente Líquida (RCL)."
-        principal={{
-          valor: classificacao?.valorOFLiquidez,
-          legenda: "obrigações financeiras",
-        }}
-        outros={[
-          {
-            valor: classificacao?.valorDCBLiquidez,
-            legenda: "disponibilidade de caixa bruto",
-          },
-          {
-            valor: classificacao?.valorICFVLiquidez,
-            legenda: "insuficiência de caixa em fontes vinculadas",
-          },
-        ]}
-        ano={anoExercicio}
-      />
-      <MedidorLimite
+        altura="200px"
+      >
+        {(classificacao) => (
+          <CardComponentes
+            titulo="Componentes de liquidez relativa"
+            descricao="A liquidez relativa (LR) é calculada subtraindo Obrigações Financeiras (OF) de Disponibilidade de Caixa Bruta (DCB) e somando a Insuficiência de Caixa em Fontes Vinculadas (ICFV). Na sequência divide-se o resultado pela Receita Corrente Líquida (RCL)."
+            principal={{
+              valor: classificacao?.valorOFLiquidez,
+              legenda: "obrigações financeiras",
+            }}
+            outros={[
+              {
+                valor: classificacao?.valorDCBLiquidez,
+                legenda: "disponibilidade de caixa bruto",
+              },
+              {
+                valor: classificacao?.valorICFVLiquidez,
+                legenda: "insuficiência de caixa em fontes vinculadas",
+              },
+            ]}
+            ano={anoExercicio}
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={indicadores}
         className="md:col-span-6 lg:col-span-3"
         titulo="Liquidez relativa"
-        descricao="Classificação obtida no indicador de Liquidez Relativa (LR). Nota a se LR >= 5%; nota B, se 0% < LR < 5%; e nota C, se LR <= 0%."
-        valor={liquidez}
-        max={110}
-        faixas={[
-          { ate: 0, cor: COR_MEDIDOR.ruim, rotulo: "0%" },
-          { ate: 5, cor: COR_MEDIDOR.alerta, rotulo: "5%" },
-          { ate: 110, cor: COR_MEDIDOR.ok },
-        ]}
-        situacao={situacaoLiquidez}
-        legenda="A, se >= 5%; B, se > 0% e < 5%; C, se <= 0%"
-        nomeMedidor="Liquidez"
-      />
-      <PanelWithDescription
+      >
+        {({ endividamento, poupancaCorrente, liquidez }) => (
+          <MedidorLimite
+            className="md:col-span-6 lg:col-span-3"
+            titulo="Liquidez relativa"
+            descricao="Classificação obtida no indicador de Liquidez Relativa (LR). Nota a se LR >= 5%; nota B, se 0% < LR < 5%; e nota C, se LR <= 0%."
+            valor={liquidez}
+            max={110}
+            faixas={[
+              { ate: 0, cor: COR_MEDIDOR.ruim, rotulo: "0%" },
+              { ate: 5, cor: COR_MEDIDOR.alerta, rotulo: "5%" },
+              { ate: 110, cor: COR_MEDIDOR.ok },
+            ]}
+            situacao={getSituacaoLiquidez(liquidez)}
+            legenda="A, se >= 5%; B, se > 0% e < 5%; C, se <= 0%"
+            nomeMedidor="Liquidez"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={mensais}
         className="lg:col-span-6"
         titulo="Evolução mensal da liquidez relativa"
-        descricao="Evolução mensal de Obrigações Financeiras, Disponibilidade de Caixa Bruta e Insuficiência de Caixa em Fontes Vinculadas."
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={mensais?.liquidez ?? null}
-          corrigirIpca={anoExercicio}
-          cores={["#607D8B", "#3D4C57", "#E68364"]}
-        />
-      </PanelWithDescription>
-
-      <PanelWithDescription
-        className="md:col-span-6 lg:col-span-3"
-        titulo="Poupança corrente"
-        descricao="A Poupança Corrente é calcula pela divisão de Despesa Corrente e Receita Corrente no ano corrente e nos dois anteriores. É utilizada uma média ponderada em que o ano corrente tem peso de 0,5; ano corrente - 1 tem peso 0,3; e o ano corrente - 2 tem peso de 0,2."
-        bodyProps={{ className: "flex-col items-center justify-center gap-2" }}
-      >
-        {classificacao ? (
-          <>
-            <NotaCirculo nota={classificacao.notaPoupancaCorrente} tamanho={56} />
-            <LinhaValor titulo="Valor obtido">
-              {classificacao.valorPoupancaCorrente}
-            </LinhaValor>
-            <LinhaValor titulo={String(classificacao.ano)}>
-              {classificacao.valorPC1}
-            </LinhaValor>
-            <LinhaValor titulo={String(classificacao.ano - 1)}>
-              {classificacao.valorPC2}
-            </LinhaValor>
-            <LinhaValor titulo={String(classificacao.ano - 2)}>
-              {classificacao.valorPC3}
-            </LinhaValor>
-          </>
-        ) : (
-          <span className="text-gray-medium text-sm">Informação indisponível</span>
+        {(mensais) => (
+          <PanelWithDescription
+            className="lg:col-span-6"
+            titulo="Evolução mensal da liquidez relativa"
+            descricao="Evolução mensal de Obrigações Financeiras, Disponibilidade de Caixa Bruta e Insuficiência de Caixa em Fontes Vinculadas."
+          >
+            <MultiSeriesChart
+              dados={mensais?.liquidez ?? null}
+              corrigirIpca={anoExercicio}
+              cores={["#607D8B", "#3D4C57", "#E68364"]}
+            />
+          </PanelWithDescription>
         )}
-      </PanelWithDescription>
-      <MedidorLimite
+      </CarregarCard>
+
+      <CarregarCard
+        dados={classificacao}
         className="md:col-span-6 lg:col-span-3"
         titulo="Poupança corrente"
-        descricao="Classificação obtida no indicador Poupança Corrente (PC). Nota A, se PC < 85%; nota B, se 85% <= PC < 95%; e nota C, se PC >= 95%."
-        valor={poupancaCorrente}
-        max={110}
-        faixas={[
-          { ate: 85, cor: COR_MEDIDOR.ok, rotulo: "85%" },
-          { ate: 95, cor: COR_MEDIDOR.alerta, rotulo: "95%" },
-          { ate: 110, cor: COR_MEDIDOR.ruim },
-        ]}
-        situacao={situacaoPorFaixa(poupancaCorrente, 85, 95)}
-        legenda="A, se < 85%; B, se >= 85% e < 95%; C se >= 95%"
-        nomeMedidor="Poupança corrente"
-      />
-      <PanelWithDescription
+      >
+        {(classificacao) => (
+          <PanelWithDescription
+            className="md:col-span-6 lg:col-span-3"
+            titulo="Poupança corrente"
+            descricao="A Poupança Corrente é calcula pela divisão de Despesa Corrente e Receita Corrente no ano corrente e nos dois anteriores. É utilizada uma média ponderada em que o ano corrente tem peso de 0,5; ano corrente - 1 tem peso 0,3; e o ano corrente - 2 tem peso de 0,2."
+            bodyProps={{ className: "flex-col items-center justify-center gap-2" }}
+          >
+            {classificacao ? (
+              <>
+                <NotaCirculo nota={classificacao.notaPoupancaCorrente} tamanho={56} />
+                <LinhaValor titulo="Valor obtido">
+                  {classificacao.valorPoupancaCorrente}
+                </LinhaValor>
+                <LinhaValor titulo={String(classificacao.ano)}>
+                  {classificacao.valorPC1}
+                </LinhaValor>
+                <LinhaValor titulo={String(classificacao.ano - 1)}>
+                  {classificacao.valorPC2}
+                </LinhaValor>
+                <LinhaValor titulo={String(classificacao.ano - 2)}>
+                  {classificacao.valorPC3}
+                </LinhaValor>
+              </>
+            ) : (
+              <span className="text-gray-medium text-sm">Informação indisponível</span>
+            )}
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={indicadores}
+        className="md:col-span-6 lg:col-span-3"
+        titulo="Poupança corrente"
+      >
+        {({ endividamento, poupancaCorrente, liquidez }) => (
+          <MedidorLimite
+            className="md:col-span-6 lg:col-span-3"
+            titulo="Poupança corrente"
+            descricao="Classificação obtida no indicador Poupança Corrente (PC). Nota A, se PC < 85%; nota B, se 85% <= PC < 95%; e nota C, se PC >= 95%."
+            valor={poupancaCorrente}
+            max={110}
+            faixas={[
+              { ate: 85, cor: COR_MEDIDOR.ok, rotulo: "85%" },
+              { ate: 95, cor: COR_MEDIDOR.alerta, rotulo: "95%" },
+              { ate: 110, cor: COR_MEDIDOR.ruim },
+            ]}
+            situacao={situacaoPorFaixa(poupancaCorrente, 85, 95)}
+            legenda="A, se < 85%; B, se >= 85% e < 95%; C se >= 95%"
+            nomeMedidor="Poupança corrente"
+          />
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={poupanca}
         className="lg:col-span-6"
         titulo="Evolução anual da poupança corrente"
-        descricao={DESCRICAO_RECEITA_DESPESA}
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={poupanca}
-          tipos={["bar", "bar"]}
-          cores={["#607D8B", "#3D4C57"]}
-        />
-      </PanelWithDescription>
+        {(poupanca) => (
+          <PanelWithDescription
+            className="lg:col-span-6"
+            titulo="Evolução anual da poupança corrente"
+            descricao={DESCRICAO_RECEITA_DESPESA}
+          >
+            <MultiSeriesChart
+              dados={poupanca}
+              tipos={["bar", "bar"]}
+              cores={["#607D8B", "#3D4C57"]}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
 
-      <PanelWithDescription
+      <CarregarCard
+        dados={anuais}
         className="lg:col-span-6"
         titulo="Evolução anual dos indicadores"
-        descricao={DESCRICAO_RECEITA_DESPESA}
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={anuais?.indicadores ?? null}
-          formato="percentual"
-          cores={["#607D8B", "#636F78", "#3D4C57"]}
-        />
-      </PanelWithDescription>
-      <PanelWithDescription
+        {(anuais) => (
+          <PanelWithDescription
+            className="lg:col-span-6"
+            titulo="Evolução anual dos indicadores"
+            descricao={DESCRICAO_RECEITA_DESPESA}
+          >
+            <MultiSeriesChart
+              dados={anuais?.indicadores ?? null}
+              formato="percentual"
+              cores={["#607D8B", "#636F78", "#3D4C57"]}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
+      <CarregarCard
+        dados={mensais}
         className="lg:col-span-6"
         titulo="Evolução mensal dos indicadores"
-        descricao="Evolução mensal das Obrigações Financeiras e da Disponibilidade de Caixa."
+        altura="250px"
       >
-        <MultiSeriesChart
-          dados={mensais?.indicadores ?? null}
-          formato="percentual"
-          cores={["#607D8B", "#636F78", "#3D4C57"]}
-        />
-      </PanelWithDescription>
+        {(mensais) => (
+          <PanelWithDescription
+            className="lg:col-span-6"
+            titulo="Evolução mensal dos indicadores"
+            descricao="Evolução mensal das Obrigações Financeiras e da Disponibilidade de Caixa."
+          >
+            <MultiSeriesChart
+              dados={mensais?.indicadores ?? null}
+              formato="percentual"
+              cores={["#607D8B", "#636F78", "#3D4C57"]}
+            />
+          </PanelWithDescription>
+        )}
+      </CarregarCard>
 
       <PanelWithDescription
         className="md:col-span-12"
