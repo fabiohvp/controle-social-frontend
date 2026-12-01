@@ -10,12 +10,12 @@ export default function DashboardSidebarButton() {
 
   return (
     <div
-      className={`bg-blue-menu h-full hidden items-center justify-center overflow-hidden shrink-0 ${CLASS_CLOSED_WIDTH} hover:opacity-90 md:flex`}
+      className={`bg-sidebar-bg h-full hidden items-center justify-center overflow-hidden shrink-0 ${CLASS_CLOSED_WIDTH} hover:opacity-90 md:flex`}
       onClick={() => setOpen((o) => !o)}
     >
       <HamburguerButton
         hamburguer={{
-          color: "white",
+          color: "var(--color-sidebar-text)",
           toggled: open,
           size: HAMBURGUER_MENU_SIZE,
         }}

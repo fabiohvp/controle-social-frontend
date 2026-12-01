@@ -21,6 +21,9 @@ module.exports = {
 
         "blue-dark": "#556778",
         "blue-menu": "#364B60",
+        "sidebar-bg": "#f4f4f4",
+        "sidebar-text": "#1b2a4a",
+        "sidebar-active": "#ffffff",
 
         link: "#5486b3",
 

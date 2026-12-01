@@ -11,7 +11,7 @@ import { sidebarOpen } from "./sidebarState";
 
 type SidebarItemProps<T> = T extends string ? LinkProps<T> : ButtonProps;
 
-const ITEM_CLASS_NAMES = `flex items-center justify-between text-white ${CLASS_OPENED_WIDTH}`;
+const ITEM_CLASS_NAMES = `flex items-center justify-between text-sidebar-text ${CLASS_OPENED_WIDTH}`;
 
 export function isHrefActive(href: string, pathname: string): boolean {
   const cleanHref = href.replace(/\/+$/, "");
@@ -90,8 +90,8 @@ export default function SidebarItem<T>(props: SidebarItemProps<T>) {
       <li
         title={props.tooltip}
         className={twMerge(
-          "cursor-pointer overflow-hidden hover:bg-gray-500",
-          isActive && "bg-gray-500"
+          "cursor-pointer overflow-hidden hover:bg-sidebar-active",
+          isActive && "bg-sidebar-active"
         )}
       >
         {isLink(props) ? (
