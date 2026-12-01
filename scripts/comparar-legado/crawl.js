@@ -140,7 +140,7 @@ const EXTRACT = () => {
           const status = resp ? resp.status() : 0;
           if (status === 429) { await page.waitForTimeout(15000); continue; }
           await page.mouse.wheel(0, 4000); await page.waitForTimeout(2000); await page.mouse.wheel(0, 4000); await page.waitForTimeout(1500);
-          await page.waitForFunction(() => !/Obtendo os dados|Carregando/i.test(document.body.innerText) && !document.querySelector('.animate-pulse'), null, { timeout: 15000 }).catch(() => {});
+          await page.waitForFunction(() => !/Obtendo (os )?dados|Carregando/i.test(document.body.innerText) && !document.querySelector('.animate-pulse'), null, { timeout: Number(process.env.WAIT || 15000) }).catch(() => {});
           await page.waitForTimeout(800);
           r = await page.evaluate(EXTRACT);
           r.status = status;

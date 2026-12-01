@@ -1091,3 +1091,80 @@ Pares: 229. Páginas com divergência: 192. Legado sem par: 33.
 - /folha-de-pagamento/estado/2025/12/estagiarios
 - /folha-de-pagamento/estado/2025/12/ativos
 - /folha-de-pagamento/estado/2025/12/beneficiarios
+
+
+# Rodada de 30/11/2026: comparação dirigida (issues #80–#86)
+
+Páginas comparadas com `SEEDS`/`NOFOLLOW` e `alias.json` (legado → novo). Ver divergências conhecidas em COMPARACAO-LEGADO.md.
+
+Pares: 22. Páginas com divergência: 15. Legado sem par: 0.
+
+## /estado/2025/prestacaoConta  →  /estado/2025/prestacao-conta
+- Textos ausentes (7): "Prestação de Contas Anual de Governador Jose Renato Casagrande", "Prestação de Contas Anual de Ordenador Denio Rebello Arantes", "Prestação de Contas Anual de Ordenador Vitor Amorim de Angelo", "Prestação de Contas Anual de Ordenador Samuel Meira Brasil Junior", "Prestação de Contas Anual de Ordenador Savio Bertochi Cacador", "Prestação de Contas Anual de Ordenador Jose Darcy Santos Arruda", "Mostrando de 1 até 10 de 37 registros"
+
+## /estado/2025/previdencia/projecoesAtuariais/500E0900001  →  /estado/2025/previdencia/projecoes-atuariais
+- Textos ausentes (2): "Data base dos dados: 31 de dezembro de 2024", "Data do cálculo: 21 de fevereiro de 2025"
+- Gráfico "Projeções atuariais": séries/itens ausentes: pt
+- Gráfico "Projeções atuariais x Execução orçamentária": séries/itens ausentes: pt
+- Gráfico "Diferença entre projeção e execução": séries/itens ausentes: pt
+- Gráfico "Comparação entre projeções Receita Previdenciária Despesa Previdenciária Resulta": séries/itens ausentes: projecao2020
+
+## /estado/2025/previdencia/resultadoAtuarial/500E0900001  →  /estado/2025/previdencia/resultado-atuarial
+- Textos ausentes (1): "Dados acumulados até DEZEMBRO"
+- Gráfico "Evolução anual do índice de cobertura de PMBC": séries/itens ausentes: pt
+- Gráfico "Evolução anual do índice de solvência": séries/itens ausentes: pt
+
+## /estado/2025/previdenciaMilitares/resultadoAtuarial/500E2900001  →  /estado/2025/previdencia-militares/resultado-atuarial
+- Gráfico "Evolução anual do índice de cobertura de PMBC": séries/itens ausentes: pt
+- Gráfico "Evolução anual do índice de solvência": séries/itens ausentes: pt
+
+## /fiscalizacoes/controleInterno/2025/executivo  →  /fiscalizacao/2025/controle-interno/prefeituras
+- Gráfico "Municípios": séries/itens ausentes: ate25, entre2501e40, entre4001e60, acimade6001
+- Gráfico "Municípios": séries/itens ausentes: pt
+
+## /fiscalizacoes/iegm/2025/iIEGM  →  /fiscalizacao/2025/iegm
+- Gráfico "Municípios": pt: legado #f4b350 novo #e68364
+- Gráfico "Municípios": séries/itens ausentes: pt3200102, pt3200169, pt3200300, pt3200409, pt3200607, pt3200706, pt3201001, pt3201209, pt3201308, pt3201407
+
+## /fiscalizacoes/transparenciaPassiva/2025/executivo  →  /fiscalizacao/2025/transparencia-passiva/prefeituras
+- Gráfico "Municípios": séries/itens ausentes: ate25, entre2501e40, entre4001e60, acimade6001
+- Gráfico "Municípios": séries/itens ausentes: pt
+
+## /fiscalizacoes/transparenciaPortal/2025/executivo  →  /fiscalizacao/2025/portal-transparencia/prefeituras
+- Gráfico "Municípios": séries/itens ausentes: ate25, entre2501e40, entre4001e60, acimade6001
+- Gráfico "Municípios": séries/itens ausentes: pt
+
+## /municipio/2025/vitoria/fiscalizacao  →  /municipio/2025/vitoria/fiscalizacoes
+- Textos ausentes (12): "Prefeitura Municipal de VitóriaCENTRAL DE SERVIÇOS", "Prefeitura Municipal de VitóriaSecretaria Municipal de Obras de Vitória", "Fundo Municipal de Saúde de VitóriaPrefeitura Municipal de Vitória", "Prefeitura Municipal de VitóriaSecretaria Municipal de Educação de Vitória", "Secretaria Municipal de Obras de VitóriaPrefeitura Municipal de Vitória", "Prefeitura Municipal de VitóriaSecretaria Municipal de Gestão, Planejamento e Co", "Secretaria Municipal de Gestão, Planejamento e Comunicação de VitóriaPrefeitura ", "Prefeitura Municipal de VitóriaFundo Municipal de Saúde de Vitória", "Prefeitura Municipal de VitóriaCâmara Municipal de Vitória", "Instituto de Previdência e Assistência dos Servidores do Município de Vitória - ", "Câmara Municipal de VitóriaSecretaria Municipal de Meio Ambiente de VitóriaPrefe", "Secretaria Municipal de Educação de VitóriaSecretaria Municipal de Gestão, Plane"
+
+## /municipio/2025/vitoria/maisInformacoes  →  /municipio/2025/vitoria/mais-informacoes
+- Textos ausentes (25): "Dados acumulados até DEZEMBRO", "Receita X Despesa", "Obrigações junto ao TCE-ES", "Relator", "Rodrigo Flávio Freire Farias Chamoun", "Responsáveis", "Câmara Municipal de Vereadores", "Domingos Augusto Taufner", "Anderson Goggi Rodrigues", "Obedeceu o limite mínimo de 25% da receita", "Fundeb - Profissionais Educação Básica", "Dos R$ 348,73M recebidos do FUNDEB , destinou R$ 348,73M a profissionais da educ", "Obedeceu o limite mínimo de 15% da receita", "Pessoal - Consolidado", "Obedeceu ao limite de 60% da RCL", "Pessoal - Executivo", "Obedeceu ao limite de 54% da RCL", "Pessoal - Legislativo", "Obedeceu ao limite de 6% da RCL", "Desp. x receitas correntes", "Despesas correntes não superam", "85% das receitas correntes", "Dívida Consolidada Líquida", "Tende a obedecer ao limite de", "120% da RCL"
+- Gráficos: legado 9, novo 2
+- Gráfico ausente/sem título correspondente: "Desp. x receitas correntes" (angulargauge) séries=range 0-85; range 85-95; range 95-100
+- Gráfico ausente/sem título correspondente: "Dívida Consolidada Líquida" (angulargauge) séries=range 0-108; range 108-120; range 120-132; range 66-0
+- Gráfico ausente/sem título correspondente: "Saúde" (angulargauge) séries=range 0-15; range 15-100
+- Gráfico ausente/sem título correspondente: "Educação" (angulargauge) séries=range 0-25; range 25-100
+- Gráfico ausente/sem título correspondente: "Fundeb - Profissionais Educação Básica" (angulargauge) séries=range 0-70; range 70-100
+- Gráfico ausente/sem título correspondente: "Pessoal - Consolidado" (angulargauge) séries=range 0-54; range 54-57; range 57-60; range 60-100
+- Gráfico ausente/sem título correspondente: "Pessoal - Executivo" (angulargauge) séries=range 0-48.6; range 48.6-51.3; range 51.3-54; range 54-100
+- Gráfico ausente/sem título correspondente: "Pessoal - Legislativo" (angulargauge) séries=range 0-5.4; range 5.4-5.7; range 5.7-6; range 6-100
+- Gráfico ausente/sem título correspondente: "Receita X Despesa" (bar) séries=; pt:; pt:; pt:; pt:
+
+## /municipio/2025/vitoria/previdencia/projecoesAtuariais/077E0800001  →  /municipio/2025/vitoria/previdencia/projecoes-atuariais
+- Gráfico "Projeções atuariais": séries/itens ausentes: pt
+- Gráfico "Projeções atuariais x Execução orçamentária": séries/itens ausentes: pt
+- Gráfico "Diferença entre projeção e execução": séries/itens ausentes: pt
+
+## /municipio/2025/vitoria/previdencia/resultadoAtuarial/077E0800001  →  /municipio/2025/vitoria/previdencia/resultado-atuarial
+- Textos ausentes (1): "Obtendo os dados..."
+
+## /municipio/2025/vitoria/previdencia/segurados/077E0800001  →  /municipio/2025/vitoria/previdencia/segurados
+- Textos ausentes (1): "Obtendo os dados..."
+
+## /rankings/2025/pessoal/despesaPessoalConsolidado  →  /rankings/2025/pessoal/consolidado-total-gasto
+- Gráfico "Municípios": séries/itens ausentes: pt
+
+## /rankings/2025/receita/receitaArrecadada  →  /rankings/2025/receita/arrecadada
+- Textos ausentes (1): "Obtendo os dados..."
+
+
