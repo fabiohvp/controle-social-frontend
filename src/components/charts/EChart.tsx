@@ -65,12 +65,20 @@ export default function EChart({
     setChart(chart);
     setIsReady(true);
 
+    // observa o container (não só a janela): o gráfico pode ser iniciado com o
+    // container ainda estreito (skeleton/grid) e precisa acompanhar a largura final
     const resizeChart = () => {
       chart.resize();
     };
     window.addEventListener("resize", resizeChart);
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(resizeChart)
+        : null;
+    observer?.observe(element);
 
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", resizeChart);
       chart.dispose();
     };

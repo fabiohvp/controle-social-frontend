@@ -91,7 +91,7 @@ export default function RankingTabela({ ano, config, itens, titulo }: Props) {
   return (
     <div className="flex flex-col gap-2">
       <PanelWithTitle header="Municípios">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="grid gap-4 w-full lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
           <RankingBarChart
             formatLabel={(valor) =>
               formatRotuloBarraRanking(valor, config.formato)
