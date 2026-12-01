@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { AvisoDeclaratorio } from "@/components/previdencia/AvisoPrevidencia";
 import Despesas from "@/components/previdencia/despesas/Despesas";
 import Patrimonio from "@/components/previdencia/patrimonio/Patrimonio";
@@ -48,7 +49,7 @@ export default async function Page({ params }: Props) {
   });
 
   if (!ug) {
-    return <AvisoDeclaratorio />;
+    return <AvisoDeclaratorio contexto="estado" />;
   }
 
   const anoExercicio = Number(ano);
@@ -58,21 +59,34 @@ export default async function Page({ params }: Props) {
     codigoUnidadeGestora: ug.codigo,
   };
 
+  let conteudo: ReactNode = null;
   switch (subpagina) {
     case "receitas":
-      return <Receitas {...prevProps} />;
+      conteudo = <Receitas {...prevProps} />;
+      break;
     case "despesas":
-      return <Despesas {...prevProps} />;
+      conteudo = <Despesas {...prevProps} />;
+      break;
     case "patrimonio":
-      return <Patrimonio {...prevProps} />;
+      conteudo = <Patrimonio {...prevProps} />;
+      break;
     case "projecoes-atuariais":
-      return <ProjecoesAtuariais {...prevProps} />;
+      conteudo = <ProjecoesAtuariais {...prevProps} />;
+      break;
     case "resultado-atuarial":
-      return <ResultadoAtuarial {...prevProps} />;
+      conteudo = <ResultadoAtuarial {...prevProps} />;
+      break;
     case "situacao-previdenciaria":
-      return <SituacaoPrevidenciaria {...prevProps} />;
+      conteudo = <SituacaoPrevidenciaria {...prevProps} />;
+      break;
     default:
-      return null;
+      conteudo = null;
   }
+  return (
+    <>
+      <AvisoDeclaratorio contexto="estado" />
+      {conteudo}
+    </>
+  );
 }
 

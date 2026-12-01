@@ -1,4 +1,5 @@
-import { AvisoDeclaratorio } from "@/components/previdencia/AvisoPrevidencia";
+import { ReactNode } from "react";
+import AvisoPrevidencia, { AvisoDeclaratorio } from "@/components/previdencia/AvisoPrevidencia";
 import Despesas from "@/components/previdencia/despesas/Despesas";
 import ProjecoesAtuariais from "@/components/previdencia/projecoes-atuariais/ProjecoesAtuariais";
 import Receitas from "@/components/previdencia/receitas/Receitas";
@@ -48,7 +49,7 @@ export default async function Page({ params }: Props) {
   });
 
   if (!ug) {
-    return <AvisoDeclaratorio />;
+    return <AvisoDeclaratorio contexto="militares" />;
   }
 
   const anoExercicio = Number(ano);
@@ -58,19 +59,48 @@ export default async function Page({ params }: Props) {
     codigoUnidadeGestora: ug.codigo,
   };
 
+  let conteudo: ReactNode = null;
   switch (subpagina) {
     case "receitas":
-      return <Receitas {...prevProps} />;
+      conteudo = <Receitas {...prevProps} />;
+      break;
     case "despesas":
-      return <Despesas {...prevProps} />;
+      conteudo = <Despesas {...prevProps} />;
+      break;
     case "projecoes-atuariais":
-      return <ProjecoesAtuariais {...prevProps} />;
+      conteudo = <ProjecoesAtuariais {...prevProps} />;
+      break;
     case "resultado-atuarial":
-      return <ResultadoAtuarial {...prevProps} />;
+      conteudo = (
+        <>
+          <AvisoPrevidencia type="warning">
+            <b>ATENÇÃO:</b> Considerando o resultado nulo apresentado nesse painel
+            de provisões de benefícios a conceder pelo Fundo de Proteção Social
+            dos Militares, importante esclarecer que o saldo total das provisões
+            matemáticas previdenciárias foi integralmente registrado em conta
+            aplicável ao registro de provisão de benefícios concedidos, pois não
+            existe conta específica para registro de provisões de benefícios a
+            conceder pelo sistema de proteção social dos militares, em função de
+            deficiência no Plano de Contas Aplicável ao Setor Público (PCASP),
+            conforme esclarece o item 4.3.3 da Parte III do MCASP (10ª ed.).
+            <br />A partir do ano de 2024 não existe conta específica para
+            registro de provisões de benefícios a conceder.
+          </AvisoPrevidencia>
+          <ResultadoAtuarial {...prevProps} />
+        </>
+      );
+      break;
     case "segurados":
-      return <Segurados {...prevProps} />;
+      conteudo = <Segurados {...prevProps} />;
+      break;
     default:
-      return null;
+      conteudo = null;
   }
+  return (
+    <>
+      <AvisoDeclaratorio contexto="militares" />
+      {conteudo}
+    </>
+  );
 }
 

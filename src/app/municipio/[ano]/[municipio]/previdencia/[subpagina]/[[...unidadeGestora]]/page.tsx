@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { AvisoDeclaratorio } from "@/components/previdencia/AvisoPrevidencia";
 import ContribuicoesPrevidenciarias from "@/components/previdencia/contribuicoes-previdenciarias/ContribuicoesPrevidenciarias";
 import Despesas from "@/components/previdencia/despesas/Despesas";
@@ -43,7 +44,7 @@ export default async function Page({ params }: Props) {
 
   const esfera = await getEsferaMunicipio(municipio);
   if (!esfera) {
-    return <AvisoDeclaratorio />;
+    return <AvisoDeclaratorio contexto="municipio" />;
   }
 
   const unidadesGestoras = await getUnidadesGestorasPrevidencia(esfera.codigo);
@@ -55,7 +56,7 @@ export default async function Page({ params }: Props) {
   });
 
   if (!ug) {
-    return <AvisoDeclaratorio />;
+    return <AvisoDeclaratorio contexto="municipio" />;
   }
 
   const anoExercicio = Number(ano);
@@ -65,27 +66,43 @@ export default async function Page({ params }: Props) {
     codigoUnidadeGestora: ug.codigo,
   };
 
+  let conteudo: ReactNode = null;
   switch (subpagina) {
     case "receitas":
-      return <Receitas {...prevProps} />;
+      conteudo = <Receitas {...prevProps} />;
+      break;
     case "despesas":
-      return <Despesas {...prevProps} />;
+      conteudo = <Despesas {...prevProps} />;
+      break;
     case "patrimonio":
-      return <Patrimonio {...prevProps} />;
+      conteudo = <Patrimonio {...prevProps} />;
+      break;
     case "projecoes-atuariais":
-      return <ProjecoesAtuariais {...prevProps} />;
+      conteudo = <ProjecoesAtuariais {...prevProps} />;
+      break;
     case "resultado-atuarial":
-      return <ResultadoAtuarial {...prevProps} />;
+      conteudo = <ResultadoAtuarial {...prevProps} />;
+      break;
     case "plano-amortizacao":
-      return <PlanoAmortizacao {...prevProps} />;
+      conteudo = <PlanoAmortizacao {...prevProps} />;
+      break;
     case "segurados":
-      return <Segurados {...prevProps} />;
+      conteudo = <Segurados {...prevProps} />;
+      break;
     case "contribuicoes-previdenciarias":
-      return <ContribuicoesPrevidenciarias {...prevProps} />;
+      conteudo = <ContribuicoesPrevidenciarias {...prevProps} />;
+      break;
     case "situacao-previdenciaria":
-      return <SituacaoPrevidenciaria {...prevProps} />;
+      conteudo = <SituacaoPrevidenciaria {...prevProps} />;
+      break;
     default:
-      return null;
+      conteudo = null;
   }
+  return (
+    <>
+      <AvisoDeclaratorio contexto="municipio" />
+      {conteudo}
+    </>
+  );
 }
 

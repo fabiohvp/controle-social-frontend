@@ -24,14 +24,40 @@ export default function AvisoPrevidencia({
 export const TEXTO_RPPS_SITUACAO =
   "Monitore a previdência dos municípios que possuem RPPS, a partir dos dados de receitas, despesas, segurados, índice de situação previdenciária, compromissos, projeções atuariais e contribuições previdenciárias. Quando há segregação de massa, o menu superior permite a seleção do próprio instituto de previdência, do Fundo Financeiro ou do Fundo Previdenciário.";
 
-export function AvisoDeclaratorio() {
+const TEXTO_RPPS_ESTADO =
+  "Monitore a previdência dos servidores civis estaduais. No Estado existe a segregação de massa, por isso o menu superior permite a seleção do próprio instituto de previdência, do Fundo Financeiro ou do Fundo Previdenciário.";
+
+const DECLARATORIO = (
+  <>
+    Os dados exibidos neste painel são <b>declaratórios</b>, tendo como fonte
+    as remessas enviadas e homologadas por meio do sistema CidadES-Prestação de
+    Contas Mensal, conforme Anexo IV da IN 68/2020.
+  </>
+);
+
+export type ContextoPrevidencia = "municipio" | "estado" | "militares";
+
+/** Introdução das páginas de previdência, com o texto do legado para cada contexto. */
+export function AvisoDeclaratorio({
+  contexto = "municipio",
+}: {
+  contexto?: ContextoPrevidencia;
+}) {
+  if (contexto === "militares") {
+    return (
+      <AvisoPrevidencia titulo="Situação dos Regimes Próprios de Previdência (RPPS)">
+        Monitore a previdência dos militares. {DECLARATORIO}
+        <br />
+        No exercício corrente é utilizada a remessa mais recente. Em exercícios
+        anteriores é considerada a remessa homologada do mês de novembro.
+      </AvisoPrevidencia>
+    );
+  }
   return (
     <AvisoPrevidencia titulo="Situação dos Regimes Próprios de Previdência (RPPS)">
-      {TEXTO_RPPS_SITUACAO}
+      {contexto === "estado" ? TEXTO_RPPS_ESTADO : TEXTO_RPPS_SITUACAO}
       <br />
-      Os dados exibidos neste painel são <b>declaratórios</b>, tendo como fonte
-      as remessas enviadas e homologadas por meio do sistema CidadES-Prestação
-      de Contas Mensal, conforme Anexo IV da IN 68/2020.
+      {DECLARATORIO}
     </AvisoPrevidencia>
   );
 }
