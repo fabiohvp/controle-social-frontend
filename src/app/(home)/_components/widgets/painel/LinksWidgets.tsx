@@ -106,5 +106,9 @@ function replaceAnos(globalState: GlobalState, href: string) {
     "{obrigacao-de-envio-ano}",
     globalState.anos.obrigacaoEnvio.anoAtual.toString()
   );
+  href = href.replace(
+    "{prestacao-de-conta-ano}",
+    globalState.anos.prestacaoDeConta.anoAtual.toString()
+  );
   return href;
 }

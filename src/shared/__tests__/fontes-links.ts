@@ -29,6 +29,7 @@ export const PLACEHOLDERS_DA_HOME: Record<string, string> = {
   "{boletins-ano}": VALORES_EXEMPLO.ano,
   "{folha-de-pagamento-ano}": VALORES_EXEMPLO.ano,
   "{obrigacao-de-envio-ano}": VALORES_EXEMPLO.ano,
+  "{prestacao-de-conta-ano}": VALORES_EXEMPLO.ano,
 };
 
 /** Valor de exemplo para uma expressão `${...}`, pelo texto da expressão. */

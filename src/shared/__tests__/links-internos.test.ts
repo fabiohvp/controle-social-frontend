@@ -17,10 +17,7 @@ const DIR_PAINEL = "src/app/(home)/_components/widgets/painel";
  * Se a rota for criada ou o link corrigido, remova a entrada: o teste falha
  * quando uma entrada deixa de ser quebrada.
  */
-const ALLOWLIST: Record<string, string> = {
-  "/prestacao-de-conta/{prestacao-de-conta-ano}/municipios/governo/07":
-    "BUG na home: LinksWidgets.tsx não substitui {prestacao-de-conta-ano} (replaceAnos), o link sai literal. Corrigir na home e remover esta entrada.",
-};
+const ALLOWLIST: Record<string, string> = {};
 
 const links: LinkEncontrado[] = [
   ...FONTES_TSX.flatMap((arquivo) =>
