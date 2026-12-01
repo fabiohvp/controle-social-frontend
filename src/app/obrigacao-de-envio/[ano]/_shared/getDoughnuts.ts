@@ -28,12 +28,15 @@ export function getDoughnut({
     },
   });
 
-  if (!datasLimites) return semRemessasExigiveis();
-
   const dataAtual = getDataAtual();
   let remessasObrigatorias = remessas;
 
-  if (datasLimites.length) {
+  if (!datasLimites) {
+    // sem data-limite própria (ex.: PCA): exigível quando há obrigação de envio
+    remessasObrigatorias = remessas.filter(
+      (remessa) => remessa.envio.quantidadeObrigacaoEnvio
+    );
+  } else if (datasLimites.length) {
     remessasObrigatorias = remessasObrigatorias.filter((remessa) => {
       const limite = datasLimites?.find(
         (o) => o.data <= dataAtual &&
@@ -54,28 +57,29 @@ export function getDoughnut({
     (r) => !remessasObrigatorias.some((ro) => ro.codigo === r.codigo)
   );
 
+  // como no legado, a legenda omite a situação sem remessas
+  const itens = [
+    {
+      cor: COLOR["chart-positivo"],
+      name: "Remessas em dia",
+      value: 100 - comAtrasoPercent,
+      extra: { quantidade: remessasObrigatorias.length - comAtraso.length },
+    },
+    {
+      cor: COLOR["chart-negativo"],
+      name: "Remessas em atraso",
+      value: comAtrasoPercent,
+      extra: { quantidade: comAtraso.length },
+    },
+  ].filter((item) => item.value > 0);
+
   return {
     [abreviacao]: {
       abreviacao,
       comAtraso,
       data: {
-        colors: [COLOR["chart-positivo"], COLOR["chart-negativo"]],
-        items: [
-          {
-            name: "Remessas em dia",
-            value: 100 - comAtrasoPercent,
-            extra: {
-              quantidade: remessasObrigatorias.length - comAtraso.length,
-            },
-          },
-          {
-            name: "Remessas em atraso",
-            value: comAtrasoPercent,
-            extra: {
-              quantidade: comAtraso.length,
-            },
-          },
-        ],
+        colors: itens.map((item) => item.cor),
+        items: itens.map(({ cor, ...item }) => item),
       },
       naoObrigatorias,
       title: titulo,

@@ -53,16 +53,19 @@ export default async function Page({ params }: { params: Props }) {
       ),
       titulo: "Prestação de Contas Anual (PCA)",
     }),
-    ...getDoughnut({
-      abreviacao: "Admissão de pessoal",
-      datasLimites: datasLimites.municipioAtosPessoal,
-      remessas: getRemessas(
-        unidadesGestoras,
-        obrigacoesDeEnvio,
-        (d) => d.situacaoRemessasUnidadeGestoraAtos
-      ),
-      titulo: "Admissão de pessoal - Concursos do Exerc. Anterior",
-    }),
+    // admissão de pessoal só existe até 2023 (legado)
+    ...(anoParameter <= 2023
+      ? getDoughnut({
+          abreviacao: "Admissão de pessoal",
+          datasLimites: undefined,
+          remessas: getRemessas(
+            unidadesGestoras,
+            obrigacoesDeEnvio,
+            (d) => d.situacaoRemessasUnidadeGestoraAtos
+          ),
+          titulo: "Admissão de pessoal - Concursos do Exerc. Anterior",
+        })
+      : {}),
     ...getDoughnut({
       abreviacao: "Folha de pagamento",
       datasLimites: datasLimites.folhaDePagamento,

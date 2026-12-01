@@ -1,4 +1,3 @@
-import { getDataAtual } from "@/shared/date";
 import { getEsferasAdministrativas } from "@/shared/esferaAdministrativa";
 import { getDatasLimites } from "@/shared/municipio";
 import { handleSettledPromise } from "@/shared/promise";
@@ -20,7 +19,6 @@ export default async function Page({ params }: { params: Props }) {
       getEsferasAdministrativas(),
       getObrigacaoesDeEnvios({ ano: resolvedParams.ano, isMunicipios: true }),
     ]);
-  const dataAtual = getDataAtual();
   const anoParameter = parseInt(resolvedParams.ano);
 
   let datasLimites = handleSettledPromise(datasLimitesRes);
@@ -41,26 +39,26 @@ export default async function Page({ params }: { params: Props }) {
     ...getDoughnut({
       abreviacao: "PCA",
       datasLimites: undefined,
-      remessas:
-        anoParameter < dataAtual.getFullYear()
-          ? []
-          : getRemessas(
-              esferasAdministrativas,
-              obrigacoesDeEnvio,
-              (d) => d.situacaoRemessasUnidadeGestoraPCA
-            ),
-      titulo: "Prestação de Contas Anual (PCA)",
-    }),
-    ...getDoughnut({
-      abreviacao: "Admissão de pessoal",
-      datasLimites: datasLimites.municipioAtosPessoal,
       remessas: getRemessas(
         esferasAdministrativas,
         obrigacoesDeEnvio,
-        (d) => d.situacaoRemessasUnidadeGestoraAtos
+        (d) => d.situacaoRemessasUnidadeGestoraPCA
       ),
-      titulo: "Admissão de pessoal - Concursos do Exerc. Anterior",
+      titulo: "Prestação de Contas Anual (PCA)",
     }),
+    // admissão de pessoal só existe até 2023 (legado)
+    ...(anoParameter <= 2023
+      ? getDoughnut({
+          abreviacao: "Admissão de pessoal",
+          datasLimites: undefined,
+          remessas: getRemessas(
+            esferasAdministrativas,
+            obrigacoesDeEnvio,
+            (d) => d.situacaoRemessasUnidadeGestoraAtos
+          ),
+          titulo: "Admissão de pessoal - Concursos do Exerc. Anterior",
+        })
+      : {}),
     ...getDoughnut({
       abreviacao: "Folha de pagamento",
       datasLimites: datasLimites.folhaDePagamento,

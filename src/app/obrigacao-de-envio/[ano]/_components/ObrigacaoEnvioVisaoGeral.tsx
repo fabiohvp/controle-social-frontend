@@ -73,7 +73,7 @@ export default function ObrigacaoEnvioVisaoGeral({
         selectedMode={selectedMode}
         setSelectedMode={setSelectedMode}
       />
-      {exibirMapa && selectedDoughnut.comAtraso.length > 0 && (
+      {exibirMapa && (
         <MapaEsChart
           chartGeoOptions={{
             itemStyle: {
@@ -81,28 +81,17 @@ export default function ObrigacaoEnvioVisaoGeral({
               color: COLOR["chart-positivo"],
             },
           }}
-          legends={
-            selectedRegions.length
-              ? [
-                  {
-                    color: COLOR["chart-positivo"],
-                    name: "Remessas em dia",
-                    value: 0,
-                  },
-                  {
-                    color: COLOR["chart-negativo"],
-                    name: "Remessas em atraso",
-                    value: 1,
-                  },
-                ]
-              : []
-          }
+          legends={[
+            { color: COLOR["chart-positivo"], name: "Remessa em dia", value: 0 },
+            { color: COLOR["chart-negativo"], name: "Remessa em atraso", value: 1 },
+          ]}
           onInit={onMapaInit}
           selectedRegions={selectedRegions}
         />
       )}
       <RenderAlerts
         ano={routeParams.ano}
+        exibirMapa={exibirMapa}
         isMunicipio={isMunicipio}
         selectedDoughnut={selectedDoughnut}
       />
@@ -112,10 +101,12 @@ export default function ObrigacaoEnvioVisaoGeral({
 
 function RenderAlerts({
   ano,
+  exibirMapa,
   isMunicipio,
   selectedDoughnut,
 }: {
   ano: string;
+  exibirMapa: boolean;
   isMunicipio: boolean;
   selectedDoughnut: ObrigacaoEnvioDoughnut;
 }) {
@@ -150,7 +141,7 @@ function RenderAlerts({
         </ul>
       </AlertPanel>
     );
-  } else if (!selectedDoughnut.comAtraso.length) {
+  } else if (!selectedDoughnut.comAtraso.length && !exibirMapa) {
     return (
       <AlertPanel className="mt-2" type="success">
         Nenhuma remessa em atraso
