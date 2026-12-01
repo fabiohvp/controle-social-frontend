@@ -2,6 +2,7 @@ import DashboardLayout from "@/components/layout/dashboard/DashboardLayout";
 import { ENV } from "@/shared/env";
 import { getCodigoMunicipio, getMunicipios } from "@/shared/municipio";
 import { MultiSerie } from "@/types/Serie";
+import BarraLateralObrigacaoEnvio from "../../../_components/BarraLateralObrigacaoEnvio";
 import BreadcrumbMonitoramento from "./BreadcrumbMonitoramento";
 import { MonitoramentoPageProps } from "./routes";
 import MonitoramentoConteudo, {
@@ -91,6 +92,7 @@ export default async function Page({
 
   return (
     <DashboardLayout
+      barraLateral={BarraLateralObrigacaoEnvio}
       className="gap-2 p-2"
       itensBreadcrumb={BreadcrumbMonitoramento}
     >

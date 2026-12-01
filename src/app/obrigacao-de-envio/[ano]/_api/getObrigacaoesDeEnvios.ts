@@ -3,6 +3,7 @@ import { ObrigacaoEnvio, Remessa } from "../types";
 
 type ObrigacaoEnvioPromise = {
   ano: number;
+  idEsferaAdministrativa: number;
   codigoEsferaAdministrativa: string;
   codigo: string;
   situacaoRemessasUnidadeGestoraPCA: Remessa;
@@ -26,6 +27,7 @@ export async function getObrigacaoesDeEnvios({
   return (res.json() as Promise<ObrigacaoEnvioPromise[]>).then((data) =>
     data.map((d) => ({
       codigo: d.codigoEsferaAdministrativa,
+      idEsferaAdministrativa: d.idEsferaAdministrativa,
       situacaoRemessasUnidadeGestoraPCA: d.situacaoRemessasUnidadeGestoraPCA,
       situacaoRemessasUnidadeGestoraPCM: d.situacaoRemessasUnidadeGestoraPCM,
       situacaoRemessasUnidadeGestoraAtos: d.situacaoRemessasUnidadeGestoraAtos,

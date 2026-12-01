@@ -18,17 +18,17 @@ export function getDoughnut({
   remessas: Remessas;
   titulo: string;
 }): ObrigacaoEnvioDoughnuts {
-  if (!datasLimites) {
-    return {
-      [abreviacao]: {
-        abreviacao,
-        comAtraso: [],
-        data: undefined,
-        naoObrigatorias: remessas,
-        title: titulo,
-      },
-    };
-  }
+  const semRemessasExigiveis = () => ({
+    [abreviacao]: {
+      abreviacao,
+      comAtraso: [],
+      data: undefined,
+      naoObrigatorias: remessas,
+      title: titulo,
+    },
+  });
+
+  if (!datasLimites) return semRemessasExigiveis();
 
   const dataAtual = getDataAtual();
   let remessasObrigatorias = remessas;
@@ -36,11 +36,14 @@ export function getDoughnut({
   if (datasLimites.length) {
     remessasObrigatorias = remessasObrigatorias.filter((remessa) => {
       const limite = datasLimites?.find(
-        (o) => o.data <= dataAtual && o.codigo === remessa.codigo
+        (o) => o.data <= dataAtual &&
+          o.idEsferaAdministrativa === remessa.idEsferaAdministrativa
       );
       return limite && remessa.envio.quantidadeObrigacaoEnvio;
     });
   }
+  if (!remessasObrigatorias.length) return semRemessasExigiveis();
+
   const comAtraso = remessasObrigatorias.filter(
     (remessa) => remessa.envio.quantidadePendente > 0
   );

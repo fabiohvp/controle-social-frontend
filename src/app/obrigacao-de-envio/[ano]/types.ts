@@ -2,6 +2,7 @@ import { DoughnutChartProps } from "@/components/charts/DoughnutChart";
 
 export type ObrigacaoEnvio = {
   codigo: string;
+  idEsferaAdministrativa: number;
   situacaoRemessasUnidadeGestoraPCA: Remessa;
   situacaoRemessasUnidadeGestoraPCM: Remessa;
   situacaoRemessasUnidadeGestoraAtos: Remessa;
@@ -35,6 +36,7 @@ export type Remessa = {
 
 export type Remessas = {
   codigo: string;
+  idEsferaAdministrativa: number;
   nome: string;
   envio: Remessa;
 }[];

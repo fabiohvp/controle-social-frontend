@@ -1,7 +1,7 @@
 import { Modulo } from "@/shared/modulos";
 
 export type DataLimite = {
-  codigo: string;
+  idEsferaAdministrativa: number;
   data: Date;
   mes: number;
 };
