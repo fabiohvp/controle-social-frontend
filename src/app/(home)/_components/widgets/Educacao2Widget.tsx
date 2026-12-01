@@ -27,7 +27,7 @@ export default function Educacao2Widget(props: Props) {
         width={464}
       />
       <section className="max-w-xl">
-        <h2 className="title-with-vertical-bar">Educação</h2>
+        <h2 className="title-with-vertical-bar">Limites com educação</h2>
         <p className="mt-8 text-gray-dark text-2xl">
           Veja quais são os investimentos realizados na educação.
         </p>

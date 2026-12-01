@@ -9,10 +9,10 @@
         "src": "/icons/cras.png",
         "width": 50
       },
-      "titulo": "Assistência social"
+      "titulo": "Assistência Social"
     },
     {
-      "description": "Serviços públicos transferidos ao particular",
+      "description": "Concessões comuns, parcerias público-privadas e privatizações",
       "href": "/area-tematica/concessao-publica/visao-geral",
       "image": {
         "height": 50,
@@ -22,7 +22,7 @@
       "titulo": "Desestatizações"
     },
     {
-      "description": "Contratações, instrumentos convocatórios e atas de registro de preços",
+      "description": "Acompanhe as contratações realizadas pela Administração Pública",
       "href": "/area-tematica/contratacoes-publicas/contratacoes",
       "image": {
         "height": 50,
@@ -32,7 +32,7 @@
       "titulo": "Contratações públicas"
     },
     {
-      "description": "Distribuição de escolas, matrículas e profissionais",
+      "description": "Dados sobre escolas, matrículas, profissionais e índices",
       "href": "/area-tematica/educacao/visao-geral",
       "image": {
         "height": 50,
@@ -52,7 +52,7 @@
       "titulo": "Emendas e patrimônio"
     },
     {
-      "description": "Folha de pagamento, ingressos, desligamentos e previdência",
+      "description": "Folha, projeções de gastos, atos, cargos, e investimentos de previdência",
       "href": "/folha-de-pagamento/executivo-municipal/{folha-de-pagamento-ano}/1/visao-geral",
       "image": {
         "height": 50,
@@ -62,7 +62,7 @@
       "titulo": "Pessoal e previdência"
     },
     {
-      "description": "Água, esgoto e resíduos sólidos dos municípios",
+      "description": "Água, esgoto, limpeza urbana e manejo de resíduos sólidos",
       "href": "/area-tematica/saneamento-basico/agua-esgoto",
       "image": {
         "height": 50,
@@ -72,7 +72,7 @@
       "titulo": "Saneamento básico"
     },
     {
-      "description": "Equipamentos, leitos e estabelecimentos de saúde",
+      "description": "Estabelecimentos, leitos, equipamentos, gastos e planos municipais",
       "href": "/area-tematica/saude/estabelecimentos",
       "image": {
         "height": 50,

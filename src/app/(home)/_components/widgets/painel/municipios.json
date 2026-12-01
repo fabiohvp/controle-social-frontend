@@ -22,24 +22,14 @@
       "titulo": "Todos os municípios"
     },
     {
-      "description": "Visão geral da situação dos municípios capixabas",
-      "href": "/indicadores-consolidados/{municipio-ano}/receita",
-      "image": {
-        "height": 50,
-        "src": "/icons/indicadores.png",
-        "width": 50
-      },
-      "titulo": "Indicadores consolidados"
-    },
-    {
-      "description": "Identifique similaridades e diferenças entre municípios",
+      "description": "Situação geral, similaridades e diferenças entre municípios",
       "href": "/municipio/{municipio-ano}/comparador",
       "image": {
         "height": 50,
         "src": "/icons/comparador.png",
         "width": 59
       },
-      "titulo": "Comparador"
+      "titulo": "Comparador e indicadores"
     },
     {
       "description": "Escolha um tema e veja a situação de cada município",
@@ -52,7 +42,7 @@
       "titulo": "Rankings"
     },
     {
-      "description": "Acompanhamento detalhado da execução da receita e da despesa",
+      "description": "Planejamento e realização de receitas e despesas",
       "href": "/execucao-orcamentaria/receita",
       "image": {
         "height": 50,

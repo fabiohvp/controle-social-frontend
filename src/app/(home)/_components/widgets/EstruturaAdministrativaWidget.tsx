@@ -9,7 +9,7 @@ type Props = {
 export default function EstruturaAdministrativaWidget(props: Props) {
   return (
     <Link
-      href="/area-tematica/educacao/visao-geral"
+      href="/area-tematica/estrutura-administrativa"
       className={twMerge("flex justify-center gap-20 p-12", props.className)}
       prefetch={false}
     >
@@ -20,7 +20,7 @@ export default function EstruturaAdministrativaWidget(props: Props) {
         width={467}
       />
       <section className="max-w-xl">
-        <h2 className="title-with-vertical-bar">Estrutura administrativa</h2>
+        <h2 className="title-with-vertical-bar">Cargos e empregos</h2>
         <p className="mt-8 text-gray-dark text-2xl">
           Acompanhe os cargos, empregos e funções públicas existentes no Estado
           e nos municípios.

@@ -17,6 +17,7 @@ import ReceitaDespesaWidget from "./_components/widgets/ReceitaDespesaWidget";
 import SaudeWidget from "./_components/widgets/SaudeWidget";
 import ServicosIaWidget from "./_components/widgets/ServicosIaWidget";
 import UltimasNovidadesWidget from "./_components/widgets/UltimasNovidadesWidget";
+import ValoresEstadoMunicipiosWidget from "./_components/widgets/ValoresEstadoMunicipiosWidget";
 import PainelWidget from "./_components/widgets/painel/PainelWidget";
 import "./home.css";
 
@@ -33,6 +34,7 @@ export default function Page() {
         <SaudeWidget className="px-8" />
         <ArrecadacaoWidget className="px-8" />
         <DestinoDinheiroWidget className="px-8" />
+        <ValoresEstadoMunicipiosWidget className="px-8" />
         <ComparativosWidget className="px-8" />
         <PrevidenciaWidget className="px-8" />
         <ConcessoesPppWidget className="px-8" />

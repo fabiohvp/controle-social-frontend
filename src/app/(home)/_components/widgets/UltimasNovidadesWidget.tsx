@@ -1,7 +1,7 @@
-import Novidades from "@/app/wiki/novidades/_components/Novidades";
 import Image from "next/image";
 import { HTMLAttributes } from "react";
 import { twMerge } from "tailwind-merge";
+import HistoricoNovidades from "./HistoricoNovidades";
 
 type Props = HTMLAttributes<HTMLDivElement>;
 
@@ -12,7 +12,8 @@ export default function UltimasNovidadesWidget({ className, ...props }: Props) {
       {...props}
     >
       <section className="max-w-xl">
-        <Novidades className="h-72 mt-8 overflow-y-auto" />
+        <h2 className="title-with-vertical-bar">Últimas novidades</h2>
+        <HistoricoNovidades className="h-72 mt-8 overflow-y-auto text-gray-dark" />
       </section>
       <Image
         src="/banners/ultimas-novidades.png"

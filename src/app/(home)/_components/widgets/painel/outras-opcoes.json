@@ -2,7 +2,7 @@
   "titulo": "OUTRAS OPÇÕES",
   "artigos": [
     {
-      "description": "Avaliações e fiscalizações sobre a gestão dos recursos públicos",
+      "description": "Trabalhos de avaliação e fiscalização dos recursos públicos",
       "href": "/boletins/{boletins-ano}",
       "image": {
         "height": 50,
@@ -19,7 +19,7 @@
         "src": "/icons/obrigacoes.png",
         "width": 37
       },
-      "titulo": "Remessas e obrigações"
+      "titulo": "Obrigações"
     },
     {
       "description": "Resultados de prestações dos órgãos públicos",
@@ -32,7 +32,7 @@
       "titulo": "Prestações de contas"
     },
     {
-      "description": "Catálogo de dados abertos e APIs públicas",
+      "description": "Acesse os dados abertos disponibilizados pelo TCE-ES",
       "href": "/wiki/dados-abertos",
       "image": {
         "height": 50,
