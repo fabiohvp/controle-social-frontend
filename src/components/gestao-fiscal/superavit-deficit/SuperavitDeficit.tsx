@@ -32,11 +32,75 @@ type FonteItem = {
 type TabelaDeficit = {
   vinculadas: FonteItem[];
   naoVinculada: FonteItem[];
+  outrasVinculadas?: FonteItem[];
+  educacao?: FonteItem[];
+  saude?: FonteItem[];
+  rpps?: FonteItem[];
+  seguridadeSocial?: FonteItem[];
   totalFinal?: number;
   totalFinalAnterior?: number;
   totalVinculadaFinal?: number;
+  totalVinculadaFinalAnterior?: number;
   totalNaoVinculadaFinal?: number;
+  totalNaoVinculadaFinalAnterior?: number;
+  totalEducacaoFinal?: number;
+  totalEducacaoFinalAnterior?: number;
+  totalSaudeFinal?: number;
+  totalSaudeFinalAnterior?: number;
+  totalRPPSFinal?: number;
+  totalRPPSFinalAnterior?: number;
+  totalSeguridadeSocialFinal?: number;
+  totalSeguridadeSocialFinalAnterior?: number;
+  totalOutrasFinal?: number;
+  totalOutrasFinalAnterior?: number;
 };
+
+type LinhaDemonstrativo = {
+  codigo: string;
+  descricao: string;
+  atual: number;
+  anterior: number;
+};
+
+/** Linhas da tabela "Demonstrativo" na mesma ordem e agrupamento do site oficial. */
+function linhasDemonstrativo(t: TabelaDeficit): LinhaDemonstrativo[] {
+  const linhas: LinhaDemonstrativo[] = [];
+  const grupo = (descricao: string, atual?: number, anterior?: number) =>
+    linhas.push({ codigo: "", descricao, atual: atual ?? 0, anterior: anterior ?? 0 });
+  const fontes = (itens?: FonteItem[]) =>
+    itens?.forEach((item) =>
+      linhas.push({
+        codigo: `${item.codigoFonteReduzida}${item.codigoDetalhamento ?? ""}`,
+        descricao: item.nomeFonteReduzida,
+        atual: item.saldoFinal,
+        anterior: item.saldoFinalExercicioAnterior,
+      })
+    );
+
+  grupo("FONTES NÃO VINCULADAS", t.totalNaoVinculadaFinal, t.totalNaoVinculadaFinalAnterior);
+  fontes(t.naoVinculada);
+  grupo("FONTES VINCULADAS", t.totalVinculadaFinal, t.totalVinculadaFinalAnterior);
+  grupo("Recursos Vinculados à Educação", t.totalEducacaoFinal, t.totalEducacaoFinalAnterior);
+  fontes(t.educacao);
+  grupo("Recursos Vinculados à Saúde", t.totalSaudeFinal, t.totalSaudeFinalAnterior);
+  fontes(t.saude);
+  grupo(
+    "Recursos Vinculados à Previdência Social - RPPS",
+    t.totalRPPSFinal,
+    t.totalRPPSFinalAnterior
+  );
+  fontes(t.rpps);
+  grupo(
+    "Recursos Vinculados à Seguridade Social",
+    t.totalSeguridadeSocialFinal,
+    t.totalSeguridadeSocialFinalAnterior
+  );
+  fontes(t.seguridadeSocial);
+  grupo("Outras Destinações de Recursos", t.totalOutrasFinal, t.totalOutrasFinalAnterior);
+  fontes(t.outrasVinculadas ?? t.vinculadas);
+  grupo("TOTAL DAS FONTES DE RECURSOS", t.totalFinal, t.totalFinalAnterior);
+  return linhas;
+}
 
 export default async function SuperavitDeficit({
   esfera,
@@ -61,7 +125,7 @@ export default async function SuperavitDeficit({
     <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
       <PanelWithDescription
         className="md:col-span-4"
-        titulo="Superávit / Déficit financeiro"
+        titulo="Superávit/déficit financeiro"
         descricao="O superávit financeiro ocorre quando a diferença entre o ativo financeiro e o passivo financeiro é positiva; quando é negativa fica caracterizado o déficit financeiro."
       >
         <div className="flex flex-col items-center justify-center p-4 text-center">
@@ -82,7 +146,7 @@ export default async function SuperavitDeficit({
           )}
           {sumario?.saldoFinalExercicioAnterior !== undefined && (
             <div className="mt-4 pt-3 border-t w-full text-xs text-gray-600 flex justify-between">
-              <span>Exercício anterior:</span>
+              <span>Ano Anterior</span>
               <strong
                 className={
                   sumario.saldoFinalExercicioAnterior >= 0
@@ -144,42 +208,29 @@ export default async function SuperavitDeficit({
       {tabela && (
         <PanelWithDescription
           className="md:col-span-12"
-          titulo="Detalhamento das Fontes de Recursos"
+          titulo="Demonstrativo"
           descricao="Valores apurados por fonte de recursos no exercício e no exercício anterior."
         >
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-gray-100 text-gray-700 font-semibold border-b">
                 <tr>
-                  <th className="p-2">Fonte</th>
+                  <th className="p-2">Código</th>
                   <th className="p-2">Descrição</th>
                   <th className="p-2 text-right">Exercício Anterior (R$)</th>
-                  <th className="p-2 text-right">Saldo Final (R$)</th>
+                  <th className="p-2 text-right">Exercício Atual (R$)</th>
                 </tr>
               </thead>
               <tbody>
-                {tabela.naoVinculada?.map((item, idx) => (
-                  <tr key={`nv-${idx}`} className="border-b hover:bg-gray-50">
-                    <td className="p-2 font-mono">{item.codigoFonteReduzida}</td>
-                    <td className="p-2">{item.nomeFonteReduzida}</td>
-                    <td className="p-2 text-right">
-                      {formatCurrency(item.saldoFinalExercicioAnterior)}
-                    </td>
-                    <td className="p-2 text-right font-medium">
-                      {formatCurrency(item.saldoFinal)}
-                    </td>
-                  </tr>
-                ))}
-                {tabela.vinculadas?.map((item, idx) => (
-                  <tr key={`v-${idx}`} className="border-b hover:bg-gray-50">
-                    <td className="p-2 font-mono">{item.codigoFonteReduzida}</td>
-                    <td className="p-2">{item.nomeFonteReduzida}</td>
-                    <td className="p-2 text-right">
-                      {formatCurrency(item.saldoFinalExercicioAnterior)}
-                    </td>
-                    <td className="p-2 text-right font-medium">
-                      {formatCurrency(item.saldoFinal)}
-                    </td>
+                {linhasDemonstrativo(tabela).map((linha, idx) => (
+                  <tr
+                    key={idx}
+                    className={`border-b hover:bg-gray-50 ${linha.codigo ? "" : "font-bold"}`}
+                  >
+                    <td className="p-2 font-mono">{linha.codigo}</td>
+                    <td className="p-2">{linha.descricao}</td>
+                    <td className="p-2 text-right">{formatCurrency(linha.anterior)}</td>
+                    <td className="p-2 text-right">{formatCurrency(linha.atual)}</td>
                   </tr>
                 ))}
               </tbody>
