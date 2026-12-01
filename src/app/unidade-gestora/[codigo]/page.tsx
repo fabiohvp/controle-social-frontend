@@ -24,6 +24,13 @@ type DadosCadastrais = {
   idcMacrorregiao: string;
 };
 
+/** "71063129753" -> "***.631.29*-***" (mesma máscara do site oficial) */
+function mascararCpf(cpf: string | null | undefined) {
+  const digitos = (cpf ?? "").replace(/\D/g, "").padStart(11, "0");
+  if (!cpf) return "";
+  return `***.${digitos.slice(3, 6)}.${digitos.slice(6, 8)}*-***`;
+}
+
 async function getDadosUG(codigo: string) {
   try {
     const [resCad, resResp] = await Promise.all([
@@ -42,7 +49,11 @@ async function getDadosUG(codigo: string) {
 
     return {
       cadastrais: (jsonCad?.dados as DadosCadastrais) || null,
-      responsaveis: (jsonResp?.dados as Responsavel[]) || [],
+      // o CPF completo não pode chegar ao navegador: mascara no servidor
+      responsaveis: ((jsonResp?.dados as Responsavel[]) || []).map((r) => ({
+        ...r,
+        cpf: mascararCpf(r.cpf),
+      })),
     };
   } catch {
     return { cadastrais: null, responsaveis: [] };
@@ -89,11 +100,11 @@ export default async function Page({
         <PanelWithDescription
           className="col-span-12 md:col-span-8"
           titulo={cadastrais.nomeCompleto || cadastrais.nome}
-          descricao={`${cadastrais.poder} • ${cadastrais.esfera} • ${cadastrais.tipo}`}
+          descricao={`${cadastrais.poder} / ${cadastrais.esfera} / ${cadastrais.tipo}`}
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm pt-2">
             <div>
-              <span className="text-gray-medium block">Código UG:</span>
+              <span className="text-gray-medium block">Código TCE-ES:</span>
               <span className="font-semibold">{cadastrais.codigo}</span>
             </div>
             <div>
@@ -109,7 +120,7 @@ export default async function Page({
               <span className="font-semibold">{cadastrais.telefone || "Não informado"}</span>
             </div>
             <div>
-              <span className="text-gray-medium block">Macrorregião:</span>
+              <span className="text-gray-medium block">Macrorregião TCE-ES:</span>
               <span className="font-semibold">{cadastrais.idcMacrorregiao || "Não informada"}</span>
             </div>
           </div>

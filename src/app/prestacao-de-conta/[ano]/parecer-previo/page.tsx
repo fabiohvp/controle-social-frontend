@@ -1,5 +1,6 @@
 import ExternalLink from "@/components/links/ExternalLink";
 import AlertPanel from "@/components/panel/AlertPanel";
+import { formatNomeProprio } from "@/formatters/string";
 import { ENV } from "@/shared/env";
 import Link from "next/link";
 import { SituacaoProcesso } from "../types";
@@ -35,8 +36,8 @@ export default async function Page({
           <th>Processo</th>
           <th>Órgão público</th>
           <th className="min-w-[120px]">Responsáveis</th>
-          <th>Acórdão/Parecer</th>
-          <th>Recurso</th>
+          <th>Parecer Prévio</th>
+          <th>Parecer Simplificado</th>
         </tr>
       </thead>
       <tbody>
@@ -67,9 +68,7 @@ export default async function Page({
             </td>
             <td data-label="Responsáveis">
               {row.processo.responsaveis.map((responsavel) => (
-                <div key={responsavel.nome} className="capitalize">
-                  {responsavel.nome.toLocaleLowerCase()}
-                </div>
+                <div key={responsavel.nome}>{formatNomeProprio(responsavel.nome)}</div>
               ))}
             </td>
             <td data-label="Parecer prévio">

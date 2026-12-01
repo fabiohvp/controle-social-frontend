@@ -7,7 +7,35 @@ import { ENV } from "@/shared/env";
 import { COLOR } from "@/theme/colors";
 import { MultiSerie } from "@/types/Serie";
 import { JulgamentoDeContaPageProps } from "../routes";
+import Link from "next/link";
 import BreadcrumbVisaoGeral from "./BreadcrumbVisaoGeral";
+
+type JulgamentoCamara = {
+  nome: string;
+  link: string;
+  quantidade: number;
+  quantidadeAprovada: number;
+  quantidadeReprovada: number;
+};
+
+const temDados = (itens: DoughnutChartItem[]) => itens.some((i) => i.value > 0);
+
+async function getJulgamentoCamaras(ano: number) {
+  try {
+    const res = await fetch(
+      `${ENV.apiUrl}/PrestacaoContaControllers/JulgamentoConta/GetJulgamentoCamaras?anoExercicio=${ano}`
+    );
+    return res.ok ? ((await res.json()) as JulgamentoCamara[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** "/prestacaoConta/julgamentoConta/2025/municipio/vitoria" -> rota nova */
+function linkCamara(link: string, ano: number) {
+  const municipio = link.split("/").pop();
+  return `/prestacao-de-conta/${ano}/julgamento-de-conta/${municipio}`;
+}
 
 async function getDadosJulgamento(ano: number) {
   try {
@@ -73,6 +101,7 @@ export default async function Page({
     evolucaoSituacaoConta,
     evolucaoSituacaoContaApreciada,
   } = await getDadosJulgamento(ano);
+  const camaras = await getJulgamentoCamaras(ano);
 
   return (
     <DashboardLayout
@@ -93,14 +122,14 @@ export default async function Page({
           titulo="Tipos de votos nas câmaras"
           descricao="Consideramos um julgamento para cada prefeito (responsável). Assim, um município pode ter mais de um julgamento para as contas de determinado ano."
         >
-          {tiposVotos.length ? (
+          {temDados(tiposVotos) ? (
             <DoughnutChart
               items={tiposVotos}
               colors={COLOR.padraoRange}
               style={{ height: "300px" }}
             />
           ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Sem dados para o ano</div>
+            <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
           )}
         </PanelWithDescription>
 
@@ -108,14 +137,14 @@ export default async function Page({
           titulo="Resultados dos julgamentos nas câmaras"
           descricao="Demonstra os resultados dos julgamentos realizados pelas câmaras de vereadores."
         >
-          {situacaoContas.length ? (
+          {temDados(situacaoContas) ? (
             <DoughnutChart
               items={situacaoContas}
               colors={COLOR.padraoRange}
               style={{ height: "300px" }}
             />
           ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Sem dados para o ano</div>
+            <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
           )}
         </PanelWithDescription>
 
@@ -123,14 +152,14 @@ export default async function Page({
           titulo="Prazos para julgamentos nas câmaras"
           descricao="A legislação municipal pode estabelecer prazo para a realização do julgamento das contas."
         >
-          {prazoJulgamentos.length ? (
+          {temDados(prazoJulgamentos) ? (
             <DoughnutChart
               items={prazoJulgamentos}
               colors={COLOR.padraoRange}
               style={{ height: "300px" }}
             />
           ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Sem dados para o ano</div>
+            <div className="m-auto opacity-60 p-8 text-center">Informação indisponível</div>
           )}
         </PanelWithDescription>
       </div>
@@ -159,6 +188,33 @@ export default async function Page({
             corrigirIpca={false}
           />
         </PanelWithDescription>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b bg-gray-100 font-semibold">
+            <tr>
+              <th className="p-2">Câmara</th>
+              <th className="p-2 text-right">Quantidade de julgamentos</th>
+              <th className="p-2 text-right">Contas aprovadas</th>
+              <th className="p-2 text-right">Contas reprovadas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {camaras.map((camara) => (
+              <tr key={camara.nome} className="border-b">
+                <td className="p-2">
+                  <Link className="underline" href={linkCamara(camara.link, ano)}>
+                    {camara.nome}
+                  </Link>
+                </td>
+                <td className="p-2 text-right">{camara.quantidade}</td>
+                <td className="p-2 text-right">{camara.quantidadeAprovada}</td>
+                <td className="p-2 text-right">{camara.quantidadeReprovada}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </DashboardLayout>
   );
