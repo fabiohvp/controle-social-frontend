@@ -160,6 +160,7 @@ export function IndiceEfetividade({
           </div>
         </div>
 
+        <h3 className="font-semibold">Faixas de resultados</h3>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[32rem] text-left text-sm">
             <thead>

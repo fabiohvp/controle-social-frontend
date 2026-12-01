@@ -88,7 +88,7 @@ export default async function Page({ params }: { params: Promise<MunicipioPagePr
                     style={{ backgroundColor: n.cor }}
                   >
                     {n.nota}
-                  </span>
+                  </span>{" "}
                   {n.faixa}
                 </p>
               ))}

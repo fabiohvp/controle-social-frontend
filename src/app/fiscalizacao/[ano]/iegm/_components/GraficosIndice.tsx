@@ -155,7 +155,7 @@ function Legenda({ dados }: { dados: DadoIndice[] }) {
             style={{ backgroundColor: n.cor }}
           >
             {n.nota}
-          </span>
+          </span>{" "}
           {n.faixa}
         </p>
       ))}
