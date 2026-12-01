@@ -112,10 +112,23 @@ export async function RankingMunicipios({ acao, ano: anoPedido, controller }: Pr
               colors={FAIXAS_TRANSPARENCIA.map((o) => o.cor)}
               items={faixas}
               label={{ show: false } as any}
-              legend={{ bottom: 0, left: "center", orient: "vertical" }}
-              style={{ height: "300px", width: "100%" }}
+              legend={{ show: false }}
+              style={{ height: "240px", width: "100%" }}
               tooltip={{ formatter: "{b}<br/><b>{c}</b> município(s) ({d}%)" }}
             />
+            {/* legenda em HTML, como no site oficial */}
+            <ul className="mx-auto text-sm">
+              {FAIXAS_TRANSPARENCIA.map((faixa, i) => (
+                <li key={faixa.descricao} className="flex items-center gap-2">
+                  <span
+                    className="inline-block h-3 w-3 rounded-sm"
+                    style={{ backgroundColor: faixa.cor }}
+                  />
+                  {faixa.descricao}
+                  <span className="opacity-60">({faixas[i].value})</span>
+                </li>
+              ))}
+            </ul>
             <MapaTransparencia
               ano={ano}
               itens={itens.map((i) => ({
