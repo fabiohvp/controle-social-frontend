@@ -100,14 +100,17 @@ function AvisoPeriodo({
   ano: string;
   mesUltimoEnvio: number;
 }) {
-  if (!mesUltimoEnvio || mesUltimoEnvio >= 12) return null;
+  if (!mesUltimoEnvio) return null;
 
+  // como no legado: período completo exibe só o mês (DEZEMBRO); parcial, o intervalo
   return (
     <p className="text-sm" style={{ color: "#a68c48" }}>
       Ranking com dados enviados pelos municípios acumulados até o mês
       exigível:{" "}
       <strong className="uppercase">
-        {getNomeMes(1)}/{ano} a {getNomeMes(mesUltimoEnvio)}/{ano}
+        {mesUltimoEnvio >= 12
+          ? getNomeMes(12)
+          : `${getNomeMes(1)}/${ano} a ${getNomeMes(mesUltimoEnvio)}/${ano}`}
       </strong>
     </p>
   );
