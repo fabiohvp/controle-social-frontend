@@ -1,7 +1,7 @@
 import { getEsferaMunicipio } from "@/shared/esfera";
 import { notFound } from "next/navigation";
 import { MunicipioPageProps } from "../../routes";
-import Ivf from "./_components/Ivf";
+import IndiceVulnerabilidadeFiscal from "./_components/IndiceVulnerabilidadeFiscal";
 
 export default async function Page({
   params,
@@ -12,5 +12,11 @@ export default async function Page({
   const esfera = await getEsferaMunicipio(municipio);
   if (!esfera) notFound();
 
-  return <Ivf esfera={esfera} anoExercicio={Number(ano)} />;
+  return (
+    <IndiceVulnerabilidadeFiscal
+      esfera={esfera}
+      anoExercicio={Number(ano)}
+      municipio={municipio}
+    />
+  );
 }

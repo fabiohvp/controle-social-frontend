@@ -17,6 +17,7 @@ import SectionTitle from "@/components/panel/SectionTitle";
 import { EsferaProps } from "@/shared/esfera";
 import { COLOR } from "@/theme/colors";
 import { MultiSerie, SerieItem } from "@/types/Serie";
+import Link from "next/link";
 import { getUrlBaseMunicipio } from "../../../routes";
 
 /*
@@ -42,6 +43,7 @@ type Classificacao = {
 };
 
 type ClassificacaoIsp = {
+  notaISP: number;
   notaPadraoISP: string;
   notaPadraoISPGestaoTransparencia: string;
   notaPadraoISPSituacaoFinanceira: string;
@@ -106,7 +108,8 @@ function CardComponentes({
 export default async function IndiceVulnerabilidadeFiscal({
   esfera,
   anoExercicio,
-}: EsferaProps) {
+  municipio,
+}: EsferaProps & { municipio: string }) {
   const get = <T,>(recurso: string) =>
     getDadosApiController<T>(`IVFControllers/IVF/${recurso}`, esfera, anoExercicio);
 
@@ -134,9 +137,9 @@ export default async function IndiceVulnerabilidadeFiscal({
   const componentesIsp = anuais?.componentesISP;
   const urlPrevidencia = `${getUrlBaseMunicipio(
     String(anoExercicio),
-    "__municipio__"
-  )}`;
-  void urlPrevidencia;
+    municipio
+  )}/previdencia/situacao-previdenciaria`;
+  const notaIsp = isp?.notaISP ?? null;
 
   return (
     <div className="grid grid-cols-1 gap-2 md:grid-cols-12">
@@ -292,11 +295,11 @@ export default async function IndiceVulnerabilidadeFiscal({
         className="md:col-span-6 lg:col-span-3"
         titulo="Endividamento"
         valor={endividamento}
-        max={24}
+        max={72}
         faixas={[
           { ate: 20, cor: COR_MEDIDOR.ok, rotulo: "20%" },
           { ate: 60, cor: COR_MEDIDOR.alerta, rotulo: "60%" },
-          { ate: 24, cor: COR_MEDIDOR.ruim },
+          { ate: 72, cor: COR_MEDIDOR.ruim },
         ]}
         situacao={
           endividamento === null ? "ok" : endividamento > 60 ? "ruim" : endividamento >= 20 ? "alerta" : "ok"
@@ -332,11 +335,11 @@ export default async function IndiceVulnerabilidadeFiscal({
         className="md:col-span-6 lg:col-span-3"
         titulo="Liquidez"
         valor={liquidez}
-        max={60}
+        max={30}
         faixas={[
           { ate: 10, cor: COR_MEDIDOR.ruim, rotulo: "10%" },
           { ate: 25, cor: COR_MEDIDOR.alerta, rotulo: "25%" },
-          { ate: 60, cor: COR_MEDIDOR.ok },
+          { ate: 30, cor: COR_MEDIDOR.ok },
         ]}
         situacao={
           liquidez === null ? "ok" : liquidez < 10 ? "ruim" : liquidez <= 25 ? "alerta" : "ok"
@@ -370,11 +373,11 @@ export default async function IndiceVulnerabilidadeFiscal({
         className="md:col-span-6 lg:col-span-3"
         titulo="Margem"
         valor={margem}
-        max={30}
+        max={18}
         faixas={[
           { ate: 5, cor: COR_MEDIDOR.ruim, rotulo: "5%" },
           { ate: 15, cor: COR_MEDIDOR.alerta, rotulo: "15%" },
-          { ate: 30, cor: COR_MEDIDOR.ok },
+          { ate: 18, cor: COR_MEDIDOR.ok },
         ]}
         situacao={
           margem === null ? "ok" : margem < 5 ? "ruim" : margem <= 15 ? "alerta" : "ok"
@@ -433,63 +436,44 @@ export default async function IndiceVulnerabilidadeFiscal({
           <span className="text-gray-medium text-sm">Informação indisponível</span>
         )}
       </PanelWithDescription>
-      <PanelWithDescription
+      <MedidorLimite
         className="md:col-span-6 lg:col-span-3"
-        titulo="Pontuação do ISP no IVF"
-        bodyProps={{ className: "flex-col items-center justify-center gap-2" }}
-      >
-        {isp ? (
-          <>
-            <NotaCirculo nota={isp.notaPadraoISP} tamanho={56} />
-            <p className="text-center text-xs text-gray-medium">
-              8, se A; 17, se B ou N; 25, se C ou D
-            </p>
-          </>
-        ) : (
-          <span className="text-gray-medium text-sm">Informação indisponível</span>
-        )}
-      </PanelWithDescription>
+        titulo="ISP"
+        valor={notaIsp}
+        min={0.5}
+        max={3.5}
+        faixas={[
+          { ate: 1.5, cor: COR_MEDIDOR.ok, rotulo: "A" },
+          { ate: 2.5, cor: COR_MEDIDOR.alerta, rotulo: "B ou N" },
+          { ate: 3.5, cor: COR_MEDIDOR.ruim, rotulo: "C ou D" },
+        ]}
+        situacao={
+          notaIsp === null ? "ok" : notaIsp > 2.5 ? "ruim" : notaIsp > 1.5 ? "alerta" : "ok"
+        }
+        legenda="8, se A; 17, se B ou N; 25, se C ou D"
+        nomeMedidor={isp?.notaPadraoISP ?? ""}
+        sufixo=""
+      />
       <PanelWithDescription
         className="lg:col-span-6"
         titulo="Evolução anual do ISP"
         descricao="Evolução anual dos componentes de ISP. O ISP é calculado anualmente, diferente dos demais indicadores. Por isso, o ano corrente pode ainda não estar disponível."
-        bodyProps={{ className: "overflow-x-auto" }}
       >
-        {componentesIsp?.series?.length ? (
-          <table className="w-full text-center text-sm">
-            <thead>
-              <tr className="border-b">
-                <th className="p-2" />
-                {componentesIsp.labels.map((label) => (
-                  <th key={label} className="p-2">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {componentesIsp.series.map((serie) => (
-                <tr key={serie.name} className="border-b">
-                  <th className="p-2">{serie.name}</th>
-                  {componentesIsp.labels.map((label, indice) => (
-                    <td key={label} className="p-1">
-                      <NotaCirculo nota={serie.displayValues?.[indice]} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <span className="text-gray-medium m-auto text-sm">
-            Informação indisponível
-          </span>
-        )}
+        {/* notas dos componentes: 1 = A, 2 = B, 3 = C (barras, como no legado) */}
+        <MultiSeriesChart
+          dados={componentesIsp ?? null}
+          formato="numero"
+          corrigirIpca={false}
+          cores={[COLOR.padraoNivel3, COLOR.padraoNivel4, COLOR.padraoNivel6]}
+        />
       </PanelWithDescription>
 
       <AvisoPagina>
-        Para maiores informações sobre o <b>ISP</b>, acesse a página de
-        previdência do município (situação previdenciária) no painel oficial.
+        Para maiores informações sobre o <b>ISP</b>,{" "}
+        <Link className="underline" href={urlPrevidencia}>
+          acesse aqui
+        </Link>
+        .
       </AvisoPagina>
     </div>
   );
