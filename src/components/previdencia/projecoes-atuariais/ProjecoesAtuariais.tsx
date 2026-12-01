@@ -5,6 +5,7 @@ import {
   getDadosPrevidenciaEnte,
 } from "@/components/previdencia/previdenciaApi";
 import { MultiSerie } from "@/types/Serie";
+import ComparacaoProjecoes, { ComparacaoProjecoesDados } from "./ComparacaoProjecoes";
 
 type Informacoes = {
   dataBaseCalculo: string;
@@ -17,18 +18,6 @@ type ProjecaoXExecucao = {
   diferencaProjecaoXExecucao: MultiSerie;
 };
 
-type ComparacaoProjecoes = {
-  receitaPrevidenciaria: MultiSerie;
-  despesaPrevidenciaria: MultiSerie;
-  resultadoPrevidenciario: MultiSerie;
-};
-
-const COMPARACOES: { chave: keyof ComparacaoProjecoes; titulo: string }[] = [
-  { chave: "receitaPrevidenciaria", titulo: "Receita Projetada" },
-  { chave: "despesaPrevidenciaria", titulo: "Despesa Projetada" },
-  { chave: "resultadoPrevidenciario", titulo: "Resultado da Projeção" },
-];
-
 /** Previdência > Projeções atuariais, igual para município e Estado */
 export default async function ProjecoesAtuariais(props: PrevidenciaProps) {
   const [informacoes, projecoes, projecaoXExecucao, comparacao] =
@@ -37,14 +26,18 @@ export default async function ProjecoesAtuariais(props: PrevidenciaProps) {
       getDadosPrevidenciaEnte<MultiSerie>(props, "GetProjecaoAtuarialMultiseries"),
       getDadosPrevidenciaEnte<ProjecaoXExecucao>(
         props,
-        "GetProjecaoAtuarialXexecutadaMultiseries"
+        props.esfera.tipo === "estado"
+          ? "GetProjecaoAtuarialXexecutadaEstadoMultiseries"
+          : "GetProjecaoAtuarialXexecutadaMultiseries"
       ),
-      getDadosPrevidenciaEnte<ComparacaoProjecoes>(
+      getDadosPrevidenciaEnte<ComparacaoProjecoesDados>(
         props,
         "GetComparacaoProjecoesAtuariaisMultiseries"
       ),
     ]);
 
+  const militares =
+    props.esfera.tipo === "estado" && props.codigoUnidadeGestora.includes("E29");
   const quantidadeLinhas = (serie?: MultiSerie | null) =>
     (serie?.labels ?? []).map(() => "line" as const);
 
@@ -71,7 +64,7 @@ export default async function ProjecoesAtuariais(props: PrevidenciaProps) {
         )}
       </div>
       <PanelWithDescription
-        titulo="Projeções atuariais"
+        titulo={militares ? "Resultado previdenciário" : "Projeções atuariais"}
         descricao={
           <>
             Projeções atuariais: compreendem as projeções de todas as receitas e
@@ -94,7 +87,11 @@ export default async function ProjecoesAtuariais(props: PrevidenciaProps) {
         />
       </PanelWithDescription>
       <PanelWithDescription
-        titulo="Projeções atuariais x Execução orçamentária"
+        titulo={
+          militares
+            ? "Projeções atuariais x Receitas arrecadadas e despesas executadas"
+            : "Projeções atuariais x Execução orçamentária"
+        }
         descricao="Neste gráfico as projeções atuariais são comparadas a receitas arrecadadas, despesas empenhadas e resultado orçamentário obtido."
       >
         <MultiSeriesChart
@@ -112,19 +109,7 @@ export default async function ProjecoesAtuariais(props: PrevidenciaProps) {
           corrigirIpca={false}
         />
       </PanelWithDescription>
-      {COMPARACOES.map(({ chave, titulo }) => (
-        <PanelWithDescription
-          key={chave}
-          titulo={`Comparação entre projeções: ${titulo}`}
-          descricao="Gráfico que permite comparação entre a projeção enviada no ano escolhido e as quatro projeções anteriores. Cada uma delas faz uma projeção para os 75 anos seguintes."
-        >
-          <MultiSeriesChart
-            dados={comparacao?.[chave] ?? null}
-            tipos={quantidadeLinhas(comparacao?.[chave])}
-            corrigirIpca={false}
-          />
-        </PanelWithDescription>
-      ))}
+      <ComparacaoProjecoes dados={comparacao} />
     </div>
   );
 }

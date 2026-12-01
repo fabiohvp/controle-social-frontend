@@ -23,6 +23,8 @@ type Props = {
   /** configuração de tipo e habilitação na legenda */
   seriesConfig?: { tipo?: "line" | "bar"; habilitada?: boolean }[];
   cores?: string[];
+  /** barras com valor negativo em vermelho-claro (`#F28B82`), como no site oficial */
+  negativoVermelho?: boolean;
   formato?: FormatoValor;
   /**
    * Correção do IPCA: "categoria" usa `series[i].name` como ano (evolução
@@ -49,6 +51,7 @@ export default function MultiSeriesChart({
   tipos,
   seriesConfig,
   cores = CORES_PADRAO,
+  negativoVermelho,
   formato = "moeda",
   corrigirIpca = formato === "moeda" ? "categoria" : false,
   style,
@@ -95,9 +98,16 @@ export default function MultiSeriesChart({
         const valor = serie.values[indice];
         if (valor === null || valor === undefined) return null;
         const ano = getAno(serie.name);
-        return corrigirIpca !== false && !Number.isNaN(ano)
-          ? corrigir(valor, ano)
-          : valor;
+        const ajustado =
+          corrigirIpca !== false && !Number.isNaN(ano)
+            ? corrigir(valor, ano)
+            : valor;
+        return negativoVermelho && ajustado < 0
+          ? {
+              value: ajustado,
+              itemStyle: { color: COLOR["chart-barra-negativa"] },
+            }
+          : ajustado;
       }),
     })),
   };

@@ -3,6 +3,7 @@ import PanelWithDescription from "@/components/panel/PanelWithDescription";
 import {
   PrevidenciaProps,
   getDadosPrevidencia,
+  getMetodoEsfera,
 } from "@/components/previdencia/previdenciaApi";
 import MoneyValue from "@/components/values/MoneyValue";
 import { SerieItem } from "@/types/Serie";
@@ -32,12 +33,16 @@ const GRAFICOS_EVOLUCAO = [
 
 /** Previdência > Patrimônio. A API de patrimônio é a mesma para município e Estado (só muda a UG) */
 export default async function Patrimonio({
+  esfera,
   anoExercicio,
   codigoUnidadeGestora,
 }: PrevidenciaProps) {
   const params = { anoExercicio, codigoUnidadeGestora };
   const get = <T,>(metodo: string, extras = {}) =>
-    getDadosPrevidencia<T>(`Patrimonio/${metodo}`, { ...params, ...extras });
+    getDadosPrevidencia<T>(`Patrimonio/${getMetodoEsfera(esfera, metodo)}`, {
+      ...params,
+      ...extras,
+    });
 
   const [[ativoTotal, passivoTotal, ativos, passivos], evolucoes] =
     await Promise.all([

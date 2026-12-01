@@ -1,21 +1,40 @@
 import MultiSeriesChart from "@/components/charts/MultiSeriesChart";
-import SingleSeriesChart from "@/components/charts/SingleSeriesChart";
 import PanelWithDescription from "@/components/panel/PanelWithDescription";
 import { formatInt } from "@/formatters/number";
 import { ENV } from "@/shared/env";
-import { MultiSerie, SerieItem } from "@/types/Serie";
+import { MultiSerie } from "@/types/Serie";
 import { FaHeartbeat, FaUserFriends, FaUserGraduate, FaUserShield } from "react-icons/fa";
-import { PrevidenciaProps } from "../previdenciaApi";
-import SeguradosTabs, { EstatisticaItem } from "./SeguradosTabs";
+import { PrevidenciaProps, getDadosPrevidencia } from "../previdenciaApi";
+import GaugeSituacao, { FAIXAS_ATIVOS_INATIVOS } from "./GaugeSituacao";
+import SeguradosTabs, { EstatisticaItem, TempoFaltante } from "./SeguradosTabs";
 
 type DadosSegurados = {
   servidores?: EstatisticaItem | { quantidade: number } | number;
   aposentados?: EstatisticaItem | { quantidade: number } | number;
   pensionistas?: EstatisticaItem | { quantidade: number } | number;
-  relacaoAtivosInativos?: SerieItem[];
+  relacaoAtivosInativos?: number | null;
   evolucaoBeneficiarios?: MultiSerie;
   evolucaoTipoAposentadoria?: MultiSerie;
 };
+
+/** `PrevidenciaBeneficiarioEstatistica`: até 2019, dados da avaliação atuarial por tipo (Comum, Professor) */
+type EstatisticaTipoBeneficiario = {
+  descricao: string;
+  valores: {
+    idadeMediaHomem: number | null;
+    idadeMediaMulher: number | null;
+    idadeMediaProjetadaHomem: number | null;
+    idadeMediaProjetadaMulher: number | null;
+  };
+};
+
+/** Cores do site oficial (`Cores.Vermelho`, `LaranjaPastel`, `PadraoNivel4`) */
+const CORES_BENEFICIARIOS = ["#C0392B", "#F4B351", "#607D8B"];
+/** `Cores.AzulTwitter`, `LaranjaPastel`, `PadraoNivel4`, `PadraoNivel3` */
+const CORES_TIPO_APOSENTADORIA = ["#55ACEE", "#F4B351", "#607D8B", "#8AA2AD"];
+
+/** Até 2019 os segurados vinham da avaliação atuarial (com idade projetada) */
+const ANO_INICIO_FOLHA = 2020;
 
 async function getSegurados(esfera: PrevidenciaProps["esfera"], codigoUG: string, ano: number) {
   try {
@@ -31,6 +50,17 @@ async function getSegurados(esfera: PrevidenciaProps["esfera"], codigoUG: string
   } catch {
     return null;
   }
+}
+
+/** Tempo médio faltante = idade média projetada - idade média (média entre homens e mulheres), como no site oficial */
+function getTempoFaltante(estatisticas: EstatisticaTipoBeneficiario[] | null): TempoFaltante[] {
+  return (estatisticas ?? []).flatMap(({ descricao, valores }) => {
+    const projetada =
+      ((valores.idadeMediaProjetadaHomem ?? 0) + (valores.idadeMediaProjetadaMulher ?? 0)) / 2;
+    const atual = ((valores.idadeMediaHomem ?? 0) + (valores.idadeMediaMulher ?? 0)) / 2;
+    const valor = projetada - atual;
+    return valor > 0 ? [{ descricao, valor }] : [];
+  });
 }
 
 function getValor(val: EstatisticaItem | { quantidade: number } | number | undefined): number {
@@ -51,14 +81,30 @@ function getValor(val: EstatisticaItem | { quantidade: number } | number | undef
 
 export default async function Segurados(props: PrevidenciaProps) {
   const { esfera, anoExercicio, codigoUnidadeGestora } = props;
-  const dados = await getSegurados(esfera, codigoUnidadeGestora, anoExercicio);
+  const isMilitares = esfera.tipo === "estado" && codigoUnidadeGestora.includes("500E29");
+  const anterior2020 = !isMilitares && anoExercicio < ANO_INICIO_FOLHA;
+
+  const [dados, estatisticas] = await Promise.all([
+    getSegurados(esfera, codigoUnidadeGestora, anoExercicio),
+    anterior2020
+      ? getDadosPrevidencia<EstatisticaTipoBeneficiario[]>(
+          "PrevidenciaBeneficiarioEstatistica/GetEstatisticaPrevidenciaPorTipoBeneficiario",
+          { anoExercicio, tipoBeneficiario: 1, codigoUnidadeGestora }
+        )
+      : null,
+  ]);
 
   const ativos = getValor(dados?.servidores);
   const aposentados = getValor(dados?.aposentados);
   const pensionistas = getValor(dados?.pensionistas);
   const totalInativos = aposentados + pensionistas;
+  const relacao =
+    typeof dados?.relacaoAtivosInativos === "number"
+      ? dados.relacaoAtivosInativos
+      : totalInativos > 0
+        ? ativos / totalInativos
+        : null;
 
-  const isMilitares = esfera.tipo === "estado" && codigoUnidadeGestora.includes("500E29");
   const labels: [string, string, string] = isMilitares
     ? ["Militares", "Reservistas/Reformados", "Pensionistas"]
     : ["Servidores", "Aposentados", "Pensionistas"];
@@ -111,7 +157,7 @@ export default async function Segurados(props: PrevidenciaProps) {
               Relação Ativos / Inativos
             </div>
             <div className="text-2xl font-bold text-indigo-700">
-              {totalInativos > 0 ? (ativos / totalInativos).toFixed(2) : "-"}
+              {relacao !== null ? relacao.toFixed(2) : "-"}
             </div>
           </div>
         </div>
@@ -126,7 +172,8 @@ export default async function Segurados(props: PrevidenciaProps) {
             <MultiSeriesChart
               dados={dados.evolucaoBeneficiarios}
               tipos={["line", "line", "line"]}
-              cores={["#C0392B", "#F4B351", "#607D8B"]}
+              cores={CORES_BENEFICIARIOS}
+              formato="numero"
             />
           </PanelWithDescription>
         )}
@@ -139,19 +186,37 @@ export default async function Segurados(props: PrevidenciaProps) {
             <MultiSeriesChart
               dados={dados.evolucaoTipoAposentadoria}
               tipos={["line", "line", "line", "line"]}
-              cores={["#1DA1F2", "#F4B351", "#607D8B", "#8AA2AD"]}
+              cores={CORES_TIPO_APOSENTADORIA}
+              formato="numero"
             />
           </PanelWithDescription>
         )}
 
-        {dados?.relacaoAtivosInativos && (
-          <PanelWithDescription
-            titulo="Relação entre servidores ativos e inativos"
-            descricao="Relação entre a quantidade de servidores ativos e a quantidade de beneficiários (aposentados e pensionistas)."
-          >
-            <SingleSeriesChart dados={dados.relacaoAtivosInativos} tipo="bar" />
-          </PanelWithDescription>
-        )}
+        <PanelWithDescription
+          titulo="Relação entre ativos e inativos"
+          descricao={
+            <>
+              Os RPPS de cada grupo foram qualificados no que se refere à
+              relação existente entre o número total de servidores ativos e o
+              número total de aposentados e pensionistas, conforme as seguintes
+              faixas de “Situação”:
+              <br />
+              <b>a) Crítico (até 3,0)</b>: para cada aposentado ou pensionista
+              existem no máximo 3 servidores ativos.
+              <br />
+              <b>b) Preocupante (mais de 3,0 até 5,0)</b>: entre 3 e 5
+              servidores ativos.
+              <br />
+              <b>c) Razoável (mais de 5,0 até 10,0)</b>: entre 5 e 10
+              servidores ativos.
+              <br />
+              <b>d) Confortável (mais de 10,0)</b>: mais de 10 servidores
+              ativos.
+            </>
+          }
+        >
+          <GaugeSituacao valor={relacao} faixas={FAIXAS_ATIVOS_INATIVOS} />
+        </PanelWithDescription>
       </div>
 
       <SeguradosTabs
@@ -159,6 +224,8 @@ export default async function Segurados(props: PrevidenciaProps) {
         servidores={dados?.servidores as EstatisticaItem}
         aposentados={dados?.aposentados as EstatisticaItem}
         pensionistas={dados?.pensionistas as EstatisticaItem}
+        exibirProjecaoAposentadoria={anterior2020}
+        tempoFaltante={getTempoFaltante(estatisticas)}
       />
     </div>
   );
