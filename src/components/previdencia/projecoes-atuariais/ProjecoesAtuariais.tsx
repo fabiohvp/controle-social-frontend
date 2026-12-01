@@ -109,7 +109,10 @@ export default async function ProjecoesAtuariais(props: PrevidenciaProps) {
           corrigirIpca={false}
         />
       </PanelWithDescription>
-      <ComparacaoProjecoes dados={comparacao} />
+      <ComparacaoProjecoes
+        dados={comparacao}
+        municipio={props.esfera.tipo === "municipio"}
+      />
     </div>
   );
 }
