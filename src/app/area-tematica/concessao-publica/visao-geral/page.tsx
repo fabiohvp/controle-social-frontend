@@ -1,13 +1,22 @@
-import DoughnutChart, { DoughnutChartItem } from "@/components/charts/DoughnutChart";
-import Iframe from "@/components/iframes/Iframe";
+import FolhaDonutChart from "@/app/folha-de-pagamento/_components/visao-geral/FolhaDonutChart";
+import NoDataChart from "@/components/charts/NoDataChart";
 import DespesaPppLogo from "@/components/images/logos/DespesaPppLogo";
-import PanelWithDescription from "@/components/panel/PanelWithDescription";
+import ExternalLink from "@/components/links/ExternalLink";
+import PanelWithTitle from "@/components/panel/PanelWithTitle";
 import PanelWithTitleCollapsible from "@/components/panel/PanelWithTitleCollapsible";
 import { formatInt, formatMoneyKMB } from "@/formatters/number";
-import { ENV } from "@/shared/env";
+import { getAnoAtual } from "@/shared/date";
 import { COLOR } from "@/theme/colors";
-import { FaBuilding, FaHandshake, FaMoneyBillWave, FaSearchPlus } from "react-icons/fa";
-import FolhaBarChart from "@/app/folha-de-pagamento/_components/visao-geral/FolhaBarChart";
+import BarrasHorizontais from "@/components/charts/BarrasCorUnicaChart";
+import MapaDesestatizacao from "../_components/MapaDesestatizacao";
+import PainelValorQuantidade from "../_components/PainelValorQuantidade";
+import {
+  ConcessaoSumario,
+  EsferasConcessao,
+  ItemNomeValor,
+  ValorQuantidade,
+  getConcessaoPublica,
+} from "../_components/concessaoApi";
 
 type ResumoCards = {
   quantidadeConcedentes: number;
@@ -18,61 +27,81 @@ type ResumoCards = {
   valorBeneficios: number;
 };
 
-type ItemValor = {
-  nome: string;
-  valor: number;
-};
+type ItemPizza = { name: string; value: number; monetaryValue?: number };
 
-async function getDadosConcessoes() {
-  try {
-    const base = `${ENV.apiUrl}/ConcessaoPublicaControllers/ConcessaoPublica`;
-    const [resCards, resTipo, resSituacao, resConcedentes, resSetores] =
-      await Promise.all([
-        fetch(`${base}/GetResumoCards?codigoEsfera=null`),
-        fetch(`${base}/GetTipoConcessao?codigoEsfera=null`),
-        fetch(`${base}/GetSituacao?codigoEsfera=null`),
-        fetch(`${base}/GetFaixaPoderConcedente?codigoEsfera=null`),
-        fetch(`${base}/GetSetores?codigoEsfera=null`),
-      ]);
+const URL_DADOS_ABERTOS =
+  "https://dados.es.gov.br/dataset/tcees-concessoes-comuns-e-ppp-controle-externo-tce-es/resource/c7425897-01d3-4db4-bdde-741fdd2ba236";
 
-    const [cards, tipos, situacoes, concedentes, setores] = await Promise.all([
-      resCards.ok ? ((await resCards.json()) as ResumoCards) : null,
-      resTipo.ok ? ((await resTipo.json()) as DoughnutChartItem[]) : [],
-      resSituacao.ok ? ((await resSituacao.json()) as DoughnutChartItem[]) : [],
-      resConcedentes.ok ? ((await resConcedentes.json()) as ItemValor[]) : [],
-      resSetores.ok
-        ? ((await resSetores.json()) as { valor: ItemValor[]; quantidade: ItemValor[] })
-        : null,
-    ]);
+/** cor das barras do legado (Fim de vigência usa o tom mais escuro) */
+const COR_BARRA = COLOR.padraoNivel3;
+const COR_FIM_VIGENCIA = COLOR.padraoNivel4;
 
-    return { cards, tipos, situacoes, concedentes, setores };
-  } catch {
-    return {
-      cards: null,
-      tipos: [],
-      situacoes: [],
-      concedentes: [],
-      setores: null,
-    };
-  }
+function Card({ titulo, valor }: { titulo: string; valor: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded border bg-white p-3 text-center shadow-sm">
+      <span className="text-sm text-gray-600">{titulo}</span>
+      <span className="text-2xl font-bold text-gray-800">{valor}</span>
+    </div>
+  );
 }
 
 export default async function Page() {
-  const { cards, tipos, situacoes, concedentes, setores } =
-    await getDadosConcessoes();
+  const q = "codigoEsfera=null";
+  const [
+    cards,
+    tipos,
+    situacoes,
+    concedentes,
+    microrregioes,
+    esferas,
+    sumario,
+    concessionarios,
+    processos,
+    setores,
+    servicos,
+    verificadores,
+    estruturadoras,
+    vencedores,
+    fimVigencia,
+  ] = await Promise.all([
+    getConcessaoPublica<ResumoCards>(`GetResumoCards?${q}`),
+    getConcessaoPublica<ItemPizza[]>(`GetTipoConcessao?${q}`),
+    getConcessaoPublica<ItemPizza[]>(`GetSituacao?${q}`),
+    getConcessaoPublica<ItemNomeValor[]>(`GetFaixaPoderConcedente?${q}`),
+    getConcessaoPublica<ValorQuantidade>(`GetQuantidadeMicrorregioes?${q}`),
+    getConcessaoPublica<EsferasConcessao>(
+      "GetEsferasConcessao?filtroSituacao=&filtrosTipoServico=Todos%20os%20servi%C3%A7os"
+    ),
+    getConcessaoPublica<ConcessaoSumario[]>("GetSumarioModal?tipo=concessao"),
+    getConcessaoPublica<ValorQuantidade>(`GetTopConcessionaria?${q}`),
+    getConcessaoPublica<ItemNomeValor[]>(`GetQuantidadeProcessos?${q}`),
+    getConcessaoPublica<ValorQuantidade>(`GetSetores?${q}`),
+    getConcessaoPublica<ItemNomeValor[]>(`GetServicos?${q}`),
+    getConcessaoPublica<ValorQuantidade>("GetVerificadoresIndependentes"),
+    getConcessaoPublica<ItemNomeValor[]>("GetEntidadesEstruturadoras"),
+    getConcessaoPublica<ValorQuantidade>("GetVencedoresCertame"),
+    getConcessaoPublica<ItemNomeValor[]>(`GetFaixaPoderAnoAssinatura?${q}`),
+  ]);
 
-  const concedentesItems = (concedentes || [])
-    .slice(0, 10)
-    .map((c) => ({ name: c.nome, value: c.valor }));
+  const pizza = (items: ItemPizza[] | null) =>
+    items?.length ? (
+      <FolhaDonutChart
+        items={items.map(({ name, value }) => ({ name, value }))}
+        tipo="inteiro"
+        colors={COLOR.padraoRange}
+      />
+    ) : (
+      <NoDataChart />
+    );
 
-  const setoresItems = (setores?.valor || [])
-    .slice(0, 8)
-    .map((s) => ({ name: s.nome, value: Math.round(s.valor / 1e6) }));
+  const barras = (items: ItemNomeValor[] | null, cor = COR_BARRA) => (
+    <BarrasHorizontais items={(items ?? []).slice(0, 10)} cor={cor} />
+  );
 
   return (
     <div className="flex flex-col gap-4">
       <PanelWithTitleCollapsible
-        header="Concessões comuns e Parcerias Público-Privadas"
+        header="Concessões comuns, parcerias público-privadas e privatizações"
         headerProps={{ className: "font-bold text-xl" }}
       >
         <div>
@@ -109,146 +138,103 @@ export default async function Page() {
               </p>
             </li>
           </ul>
+          <p className="mt-2">
+            <span className="font-bold">Privatizações</span>: processo de venda
+            de uma empresa ou instituição do setor público para o setor privado.
+          </p>
         </div>
         <div className="center w-4/12">
           <DespesaPppLogo />
         </div>
       </PanelWithTitleCollapsible>
 
-      {/* Cards de Resumo */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-blue-50 text-blue-600 rounded-full">
-            <FaHandshake className="text-xl" />
-          </div>
-          <div>
-            <div className="text-xs text-gray-500 font-semibold uppercase">
-              Contratos de Desestatização
-            </div>
-            <div className="text-2xl font-bold text-gray-800">
-              {formatInt(cards?.quantidadeContratos ?? 0)}
-            </div>
-            <div className="text-xs text-gray-500">
-              {cards?.quantidadeConcessao ?? 0} concessões e PPPs
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-green-50 text-green-600 rounded-full">
-            <FaMoneyBillWave className="text-xl" />
-          </div>
-          <div>
-            <div className="text-xs text-gray-500 font-semibold uppercase">
-              Valor Total dos Contratos
-            </div>
-            <div className="text-2xl font-bold text-gray-800">
-              R$ {formatMoneyKMB(cards?.valorConcessao ?? 0)}
-            </div>
-            <div className="text-xs text-gray-500">Valor nominal global</div>
-          </div>
-        </div>
-
-        <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-purple-50 text-purple-600 rounded-full">
-            <FaBuilding className="text-xl" />
-          </div>
-          <div>
-            <div className="text-xs text-gray-500 font-semibold uppercase">
-              Concedentes
-            </div>
-            <div className="text-2xl font-bold text-gray-800">
-              {formatInt(cards?.quantidadeConcedentes ?? 0)}
-            </div>
-            <div className="text-xs text-gray-500">Estado e municípios</div>
-          </div>
-        </div>
-
-        <div className="p-4 bg-white border border-gray-200 rounded shadow-sm flex items-center gap-3">
-          <div className="p-3 bg-orange-50 text-orange-600 rounded-full">
-            <FaSearchPlus className="text-xl" />
-          </div>
-          <div>
-            <div className="text-xs text-gray-500 font-semibold uppercase">
-              Processos de Fiscalização
-            </div>
-            <div className="text-2xl font-bold text-gray-800">
-              {formatInt(cards?.quantidadeProcessos ?? 0)}
-            </div>
-            <div className="text-xs text-gray-500">
-              Benefícios: R$ {formatMoneyKMB(cards?.valorBeneficios ?? 0)}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Gráficos Analíticos Nativos */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <PanelWithDescription
-          titulo="Tipos de desestatização"
-          descricao="Representa o quantitativo e o valor dos contratos de desestatização celebrados."
-        >
-          {tipos.length ? (
-            <DoughnutChart
-              items={tipos}
-              colors={COLOR.padraoRange}
-              style={{ height: "300px" }}
-            />
-          ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Sem dados</div>
-          )}
-        </PanelWithDescription>
-
-        <PanelWithDescription
-          titulo="Situações de licitações e contratos"
-          descricao="Exibe o quantitativo de cada situação dos processos de desestatização."
-        >
-          {situacoes.length ? (
-            <DoughnutChart
-              items={situacoes}
-              colors={COLOR.padraoRange}
-              style={{ height: "300px" }}
-            />
-          ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Sem dados</div>
-          )}
-        </PanelWithDescription>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <PanelWithDescription
-          titulo="Concedentes em destaque"
-          descricao="Representa o quantitativo de contratos de desestatização por ente federativo subnacional."
-        >
-          {concedentesItems.length ? (
-            <FolhaBarChart items={concedentesItems} />
-          ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Sem dados</div>
-          )}
-        </PanelWithDescription>
-
-        <PanelWithDescription
-          titulo="Desestatização por setores (em milhões de R$)"
-          descricao="Demonstra os valores investidos por setor na desestatização e concessões públicas."
-        >
-          {setoresItems.length ? (
-            <FolhaBarChart items={setoresItems} />
-          ) : (
-            <div className="m-auto opacity-60 p-8 text-center">Sem dados</div>
-          )}
-        </PanelWithDescription>
-      </div>
-
-      {/* Relatório Interativo PowerBI */}
-      <PanelWithTitleCollapsible
-        header="Relatório Integrado PowerBI"
-        headerProps={{ className: "font-semibold text-lg" }}
-      >
-        <Iframe
-          src="https://app.powerbi.com/view?r=eyJrIjoiMDMzMDg0NGEtZDIzZS00Y2FhLWIxNmQtNmViNGI2NGVhYmExIiwidCI6IjlkMTQzN2IxLTQ3MmMtNDUwMS05NDM5LWRjZmU5YTQxZjJiMCJ9&pageName=ReportSection"
-          className="h-[600px] w-full"
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+        <Card
+          titulo="Desestatizações"
+          valor={formatInt(cards?.quantidadeConcessao ?? 0)}
         />
-      </PanelWithTitleCollapsible>
+        <Card
+          titulo="Valor dos contratos"
+          valor={formatMoneyKMB(cards?.valorConcessao ?? 0)}
+        />
+        <Card
+          titulo="Concedentes"
+          valor={formatInt(cards?.quantidadeConcedentes ?? 0)}
+        />
+        <Card
+          titulo="Processos de fiscalização"
+          valor={formatInt(cards?.quantidadeProcessos ?? 0)}
+        />
+        <Card
+          titulo="Benefícios quantitativos:"
+          valor={formatMoneyKMB(cards?.valorBeneficios ?? 0)}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <PanelWithTitle header="Tipos de desestatização">
+          {pizza(tipos)}
+        </PanelWithTitle>
+        <PanelWithTitle header="Situações de licitações e contratos">
+          {pizza(situacoes)}
+        </PanelWithTitle>
+        <PanelWithTitle header="Concedentes">{barras(concedentes)}</PanelWithTitle>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <PainelValorQuantidade titulo="Microrregiões" dados={microrregioes} />
+        <MapaDesestatizacao
+          ano={getAnoAtual() - 1}
+          esferas={esferas}
+          sumario={sumario ?? []}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <PainelValorQuantidade titulo="Concessionários" dados={concessionarios} />
+        <PanelWithTitle header="Processos de fiscalização por tipos de serviços concedidos">
+          {barras(processos)}
+        </PanelWithTitle>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <PainelValorQuantidade
+          titulo="Desestatização por tipos de setores"
+          dados={setores}
+        />
+        <PanelWithTitle header="Desestatização por tipos de serviços">
+          {barras(servicos)}
+        </PanelWithTitle>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <PainelValorQuantidade
+          titulo="Verificadores independentes"
+          dados={verificadores}
+        />
+        <PanelWithTitle header="Entidades estruturadoras">
+          {barras(estruturadoras)}
+        </PanelWithTitle>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <PainelValorQuantidade titulo="Vencedores do certame" dados={vencedores} />
+        <PanelWithTitle header="Fim de vigência dos contratos">
+          <BarrasHorizontais
+            items={fimVigencia ?? []}
+            cor={COR_FIM_VIGENCIA}
+            vertical
+          />
+        </PanelWithTitle>
+      </div>
+
+      <p>
+        Para ter acesso aos dados abertos de Desestatizações{" "}
+        <ExternalLink className="inline-flex" href={URL_DADOS_ABERTOS}>
+          clique aqui
+        </ExternalLink>
+        .
+      </p>
     </div>
   );
 }

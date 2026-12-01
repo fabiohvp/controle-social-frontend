@@ -39,7 +39,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <span className="font-bold">
               Censo do Sistema Único de Assistência Social (SUAS)
             </span>{" "}
-            é o processo anual de moniteramento e coleta de informações sobre os
+            é o processo anual de monitoramento e coleta de informações sobre os
             padrões de serviços, programas e projetos realizado do SUAS. As
             informações apresentadas neste painel são provenientes desse censo.{" "}
             <span className="font-bold">

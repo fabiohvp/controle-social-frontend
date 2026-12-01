@@ -18,10 +18,24 @@ export default function Page() {
         headerProps={{ className: "font-bold text-xl" }}
       >
         <div>
-          Os dados exibidos neste painel são declaratórios, tendo como fonte as
-          remessas enviadas e homologadas pela unidade gestora por meio do
-          sistema CidadES-Folha de Pagamento, conforme Anexo V da IN 68/2020.
-          São considerados dados informados a partir de 2022.
+          <p>
+            Este painel possibilita a consulta dos vínculos dos
+            agentes públicos ativos e dos beneficiários (aposentados
+            e pensionistas) da Administração Pública.
+          </p>
+          <p className="mt-2">
+            Os dados apresentados são declaratórios, tendo como
+            fonte as remessas enviadas e homologadas pela unidade
+            gestora por meio do sistema CidadES-Folha de Pagamento,
+            conforme Anexo V da IN 68/2020. As remessas são enviadas
+            mensalmente. Novos registros e alterações estarão
+            visíveis no painel apenas no mês seguinte. Observe a
+            coluna &quot;Dados de&quot; para identificar quando a
+            informação foi enviada.
+          </p>
+          <p className="mt-2">
+            São considerados dados informados a partir de 2024.
+          </p>
         </div>
         <div className="center w-4/12">
           <PessoalIcon />

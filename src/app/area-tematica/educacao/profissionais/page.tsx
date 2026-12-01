@@ -1,12 +1,21 @@
-import Iframe from "@/components/iframes/Iframe";
+import { Suspense } from "react";
 import LogoInfoEducacao from "@/components/images/logos/LogoInfoEducacao";
 import PanelWithTitleCollapsible from "@/components/panel/PanelWithTitleCollapsible";
+import {
+  CardsEducacao,
+  GraficosEducacao,
+  ProfissionaisNasEscolas,
+} from "../_components/ProfissionaisEducacao";
 
-export default function Page() {
+function Carregando() {
+  return <div className="animate-pulse p-4 text-center opacity-60">Carregando...</div>;
+}
+
+export default async function Page() {
   return (
     <>
       <PanelWithTitleCollapsible
-        header="Distribuição de escolas públicas, matrículas e profissionais da educação no Estado e nos municípios"
+        header="Dados sobre escolas públicas, matrículas, índices e profissionais da educação no Estado e nos municípios."
         headerProps={{ className: "font-bold text-xl" }}
       >
         <div>
@@ -22,10 +31,21 @@ export default function Page() {
           <LogoInfoEducacao />
         </div>
       </PanelWithTitleCollapsible>
-      <Iframe
-        src="https://app.powerbi.com/view?r=eyJrIjoiYzkwODAyZjUtMzEyNi00MzgzLTkwZDYtMTkwNzFmYTJiYWUxIiwidCI6IjlkMTQzN2IxLTQ3MmMtNDUwMS05NDM5LWRjZmU5YTQxZjJiMCJ9&pageName=ReportSectiona411778c4d849418b6cb"
-        className="h-full mt-2 w-full"
-      />
+      <div className="mt-2 flex flex-col gap-4">
+        <div>
+          <h3 className="text-lg font-bold">Professores</h3>
+          <hr className="my-2" />
+        </div>
+        <Suspense fallback={<Carregando />}>
+          <CardsEducacao tipo="ativo" />
+        </Suspense>
+        <Suspense fallback={<Carregando />}>
+          <GraficosEducacao tipo="ativo" />
+        </Suspense>
+        <Suspense fallback={<Carregando />}>
+          <ProfissionaisNasEscolas />
+        </Suspense>
+      </div>
     </>
   );
 }

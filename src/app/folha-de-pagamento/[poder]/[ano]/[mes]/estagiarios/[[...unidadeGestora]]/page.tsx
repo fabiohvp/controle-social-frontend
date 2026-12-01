@@ -32,10 +32,17 @@ export default async function Page({ params }: Props) {
         headerProps={{ className: "font-bold text-xl" }}
       >
         <div>
-          Os dados exibidos neste painel são declaratórios, tendo como fonte as
-          remessas enviadas e homologadas por meio do sistema CidadES-Folha de
-          Pagamento, conforme Anexo V da IN 68/2020. São considerados dados
-          informados a partir de 2020.
+          <p>
+            Neste painel são exibidas informações sobre os estágios
+            existentes na Administração Pública.
+          </p>
+          <p className="mt-2">
+            Os dados apresentados são declaratórios, tendo como
+            fonte as remessas enviadas e homologadas por meio do
+            sistema CidadES-Folha de Pagamento, conforme Anexo V da
+            IN 68/2020. São considerados dados informados a partir
+            de 2020.
+          </p>
         </div>
         <div className="center w-4/12">
           <PessoalIcon />

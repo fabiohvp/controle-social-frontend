@@ -1,10 +1,9 @@
 import {
-  EvolucaoInativosPorVinculoWidget,
+  CardsBeneficiariosWidget,
+  EvolucaoBeneficiariosPorVinculoWidget,
   EvolucaoPagamentosBeneficiariosWidget,
-  EvolucaoPensionistasPorVinculoWidget,
   EvolucaoQuantidadeBeneficiariosWidget,
-  FaixaEtariaInativosWidget,
-  FaixaEtariaPensionistasWidget,
+  FaixaEtariaBeneficiariosWidget,
   HomensMulheresBeneficiariosWidget,
 } from "@/app/folha-de-pagamento/_components/beneficiarios/BeneficiariosWidgets";
 import { FOLHA_DE_PAGAMENTO_PANEL_TITLE } from "@/app/folha-de-pagamento/folhaDePagamentoConstants";
@@ -36,10 +35,18 @@ export default async function Page({ params }: Props) {
         headerProps={{ className: "font-bold text-xl" }}
       >
         <div>
-          Os dados exibidos neste painel são declaratórios, tendo como fonte as
-          remessas enviadas e homologadas por meio do sistema CidadES-Folha de
-          Pagamento, conforme Anexo V da IN 68/2020. São considerados dados
-          informados a partir de 2020.
+          <p>
+            Neste painel são exibidas informações sobre beneficiários
+            (aposentados e pensionistas) do(s) órgão(s) selecionado(s). Para
+            visualizar as aposentadorias e pensões pagas pelos institutos de
+            previdência selecione o instituto ou fundo desejado.
+          </p>
+          <p className="mt-2">
+            Os dados apresentados são declaratórios, tendo como fonte as
+            remessas enviadas e homologadas por meio do sistema CidadES-Folha de
+            Pagamento, conforme Anexo V da IN 68/2020. São considerados dados
+            informados a partir de 2020.
+          </p>
         </div>
         <div className="center w-4/12">
           <PessoalIcon />
@@ -51,20 +58,22 @@ export default async function Page({ params }: Props) {
           <hr className="my-2" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <HomensMulheresBeneficiariosWidget filtros={filtros} />
-          <FaixaEtariaInativosWidget filtros={filtros} />
-          <FaixaEtariaPensionistasWidget filtros={filtros} />
+        <CardsBeneficiariosWidget filtros={filtros} tipo="inativos" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <HomensMulheresBeneficiariosWidget filtros={filtros} tipo="inativos" />
+          <FaixaEtariaBeneficiariosWidget filtros={filtros} tipo="inativos" />
+          <EvolucaoBeneficiariosPorVinculoWidget filtros={filtros} tipo="inativos" />
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <EvolucaoInativosPorVinculoWidget filtros={filtros} />
-          <EvolucaoPensionistasPorVinculoWidget filtros={filtros} />
+        <CardsBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <HomensMulheresBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
+          <FaixaEtariaBeneficiariosWidget filtros={filtros} tipo="pensionistas" />
+          <EvolucaoBeneficiariosPorVinculoWidget filtros={filtros} tipo="pensionistas" />
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <EvolucaoQuantidadeBeneficiariosWidget filtros={filtros} />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <EvolucaoPagamentosBeneficiariosWidget filtros={filtros} />
+          <EvolucaoPagamentosBeneficiariosWidget filtros={filtros} acumulado />
+          <EvolucaoQuantidadeBeneficiariosWidget filtros={filtros} />
         </div>
       </div>
     </DashboardLayout>

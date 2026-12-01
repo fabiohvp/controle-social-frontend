@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { generateSaudeUrl, getPagina } from "../routes";
 
 const PAGES: Map<string, DropdownValue<string>> = new Map([
+  ["Visão geral", createDropdownValue("visao-geral")],
   ["Estabelecimentos de saúde", createDropdownValue("estabelecimentos")],
   [
     "Distribuição de equipamentos",

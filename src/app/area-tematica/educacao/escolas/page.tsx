@@ -6,13 +6,13 @@ export default function Page() {
   return (
     <>
       <PanelWithTitleCollapsible
-        header="Distribuição de escolas públicas, matrículas e profissionais da educação no Estado e nos municípios"
+        header="Dados sobre escolas públicas, matrículas, índices e profissionais da educação no Estado e nos municípios"
         headerProps={{ className: "font-bold text-xl" }}
       >
         <div>
-          Informações detalhadas sobre as escolas, como: quantidade de
-          matrículas, modalidade (Ensino Regular e Educação de Jovens e Adultos)
-          e etapas (ensino infantil, fundamental e médio).
+          Informações detalhadas sobre as matrículas, com distribuição por
+          modalidade (Ensino Regular, Educação de Jovens e Adultos e Ensino em
+          tempo integral), rede (estadual e municipais), etapa e escolas.
           <br />
           Os dados exibidos são do Censo Escolar realizado anualmente pelo Inep
           (Instituto Nacional de Estudos e Pesquisas Educacionais Anísio

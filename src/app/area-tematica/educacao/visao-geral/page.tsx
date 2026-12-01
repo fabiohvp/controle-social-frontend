@@ -6,7 +6,7 @@ export default function Page() {
   return (
     <>
       <PanelWithTitleCollapsible
-        header="Distribuição de escolas públicas, matrículas e profissionais da educação no Estado e nos municípios"
+        header="Dados sobre escolas públicas, matrículas, índices e profissionais da educação no Estado e nos municípios"
         headerProps={{ className: "font-bold text-xl" }}
       >
         <div>

@@ -17,8 +17,8 @@ export default function Page() {
           </p>
           <br />
           <p>
-            Possui como foco o 2º ano do Ensino Fundamental, momento em que os
-            estudantes consolidam a alfabetização.
+            Participam da avaliação alunos do 2º ano do ensino fundamental da
+            rede pública estadual e, por adesão, das redes municipais e privada.
           </p>
         </div>
         <div className="center w-4/12">

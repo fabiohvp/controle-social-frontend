@@ -10,13 +10,16 @@ export default function Page() {
         headerProps={{ className: "font-bold text-xl" }}
       >
         <div>
-          Os dados exibidos neste painel são declaratórios, tendo como fonte as
-          remessas enviadas e homologadas por meio do sistema CidadES-Estrutura
-          de Pessoal, conforme Anexo V da IN 68/2020.
-          <br />
-          São informados os vínculos de pessoal (cargos, empregos e funções) e o
-          número de postos de trabalho existentes nos entes, poderes e órgãos,
-          independente se estão ocupados ou não.
+          <p>
+            Neste painel são informados os vínculos de pessoal (cargos, empregos
+            e funções) e o número de postos de trabalho existentes nos entes,
+            poderes e órgãos, independente se estão ocupados ou não.
+          </p>
+          <p className="mt-2">
+            Os dados apresentados são declaratórios, tendo como fonte as
+            remessas enviadas e homologadas por meio do sistema
+            CidadES-Estrutura de Pessoal, conforme Anexo V da IN 68/2020.
+          </p>
         </div>
         <div className="center w-4/12">
           <LogoInfoEducacao />
