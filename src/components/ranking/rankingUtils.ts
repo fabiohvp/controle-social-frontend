@@ -120,6 +120,41 @@ export function formatValorRanking(
   }
 }
 
+/** Abreviação do site oficial (`abreviar`): 3,79B, 928,27M, 11,03K. */
+export function abreviarValor(valor: number) {
+  const [divisor, sufixo] = (
+    [
+      [1e9, "B"],
+      [1e6, "M"],
+      [1e3, "K"],
+    ] as const
+  ).find(([limite]) => Math.abs(valor) >= limite) ?? [1, ""];
+  return (
+    (valor / divisor).toLocaleString("pt-BR", {
+      maximumFractionDigits: 2,
+      minimumFractionDigits: 2,
+    }) + sufixo
+  );
+}
+
+/** Rótulo da barra do ranking, como no site oficial (`Label*Formatter`). */
+export function formatRotuloBarraRanking(
+  valor: number,
+  formato: FormatoRanking
+) {
+  switch (formato) {
+    case "monetario":
+    case "perCapita":
+      return abreviarValor(valor);
+    case "percentual":
+      return `${formatFloat(valor)}%`;
+    case "texto":
+      return "";
+    default:
+      return formatFloat(valor);
+  }
+}
+
 export function getValorCampoRanking(
   item: RankingItem,
   campo: CampoColunaRanking
@@ -320,7 +355,8 @@ function hexToRgb(hex: string) {
 
 function withAlpha(hex: string, alpha: number) {
   const [r, g, b] = hexToRgb(hex);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  // mesmo formato do `modifyAlpha` do site oficial (sem espaços)
+  return `rgba(${r},${g},${b},${alpha})`;
 }
 
 function interpolateColor(inicio: string, fim: string, proporcao: number) {

@@ -128,15 +128,26 @@ export default function GraficosIndice({ dados }: { dados: DadoIndice[] }) {
           style={{ height: 420 }}
           aria-label="Notas por município (mapa)"
         />
-        <Legenda />
+        <Legenda dados={dados} />
       </div>
     </div>
   );
 }
 
-function Legenda() {
+function Legenda({ dados }: { dados: DadoIndice[] }) {
   return (
     <div className="mt-2 rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs text-gray-500">
+      <div className="mb-1 flex flex-wrap gap-x-3 border-b pb-1">
+        {NOTAS_IEGM.map((n) => {
+          const quantidade = dados.filter((d) => getNotaPorValor(d.valor).valor === n.valor).length;
+          return (
+            <span className="flex items-center gap-1" key={n.valor}>
+              <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: n.cor }} />
+              {n.valor === 6 ? `${quantidade} sem resposta` : `${quantidade} nota(s) ${n.nota}`}
+            </span>
+          );
+        })}
+      </div>
       {NOTAS_IEGM.map((n) => (
         <p className="my-1 flex items-center gap-2" key={n.valor}>
           <span

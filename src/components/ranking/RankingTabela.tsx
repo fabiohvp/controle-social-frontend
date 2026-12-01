@@ -1,5 +1,8 @@
 "use client";
 import MapaEsChart, { SelectedRegion } from "@/components/charts/MapaEsChart";
+import RankingBarChart, {
+  RankingBarChartItem,
+} from "@/components/charts/RankingBarChart";
 import AlertPanel from "@/components/panel/AlertPanel";
 import PanelWithTitle from "@/components/panel/PanelWithTitle";
 import SortableTable, {
@@ -10,6 +13,7 @@ import Link from "next/link";
 import { useCallback, useMemo } from "react";
 import {
   DESCRICAO_OMISSO,
+  formatRotuloBarraRanking,
   formatValorRanking,
   getLegendasRanking,
   getLinhasRanking,
@@ -67,36 +71,45 @@ export default function RankingTabela({ ano, config, itens, titulo }: Props) {
     [config.formato, linhas]
   );
   const omissos = linhas.filter((linha) => linha.omisso);
+  // barras horizontais do site oficial: só quem enviou dados, mesma cor do mapa
+  const barras: RankingBarChartItem[] = useMemo(
+    () =>
+      linhas
+        .filter((linha) => !linha.omisso)
+        .map((linha) => ({
+          color: linha.cor,
+          label: `${linha.posicaoExibida}º - ${linha.nomeMapa}`,
+          link: linha.nomeNormalizado
+            ? getUrlMunicipio(linha.nomeNormalizado)
+            : undefined,
+          tooltip: `${linha.posicaoExibida}º - ${linha.nomeMapa}<br/><b>${formatValorRanking(linha.valor, config.formato, linha.valorTexto)}</b>`,
+          value: linha.valor!,
+        })),
+    [config.formato, getUrlMunicipio, linhas]
+  );
 
   return (
-    <div className="grid gap-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-      <PanelWithTitle
-        bodyProps={{ className: "p-0" }}
-        header={titulo ?? "Ranking"}
-      >
-        <SortableTable
-          caption={titulo}
-          className="w-full"
-          columns={columns}
-          getRowKey={(linha) => linha.codigoEsferaAdministrativa}
-          initialSort={{ key: "posicao", direction: "asc" }}
-          isPinnedBottom={isOmissoLinha}
-          rows={linhas}
-          style={{ maxHeight: ALTURA }}
-        />
-      </PanelWithTitle>
-      <div className="flex flex-col gap-2">
-        <PanelWithTitle header="Mapa">
-          <div className="w-full" style={{ height: ALTURA }}>
-            <MapaEsChart
-              chartGeoOptions={{ tooltip: { show: true } }}
-              getUrlMunicipio={getUrlMunicipio}
-              legends={legendas}
-              selectedRegions={regions}
-            />
-          </div>
-        </PanelWithTitle>
-        {omissos.length > 0 && (
+    <div className="flex flex-col gap-2">
+      <PanelWithTitle header="Municípios">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <RankingBarChart
+            formatLabel={(valor) =>
+              formatRotuloBarraRanking(valor, config.formato)
+            }
+            items={barras}
+            labelWidth={220}
+            maxValue={null}
+          />
+          <div className="flex flex-col gap-2">
+            <div className="w-full" style={{ height: ALTURA }}>
+              <MapaEsChart
+                chartGeoOptions={{ tooltip: { show: true } }}
+                getUrlMunicipio={getUrlMunicipio}
+                legends={legendas}
+                selectedRegions={regions}
+              />
+            </div>
+            {omissos.length > 0 && (
           <AlertPanel className="min-h-0" type="danger">
             <strong>Não enviaram dados ou enviaram parcialmente</strong>
             <ol className="list-decimal ml-6 mt-1 text-sm">
@@ -117,8 +130,25 @@ export default function RankingTabela({ ano, config, itens, titulo }: Props) {
               ))}
             </ol>
           </AlertPanel>
-        )}
-      </div>
+            )}
+          </div>
+        </div>
+      </PanelWithTitle>
+      <PanelWithTitle
+        bodyProps={{ className: "p-0" }}
+        header={titulo ?? "Ranking"}
+      >
+        <SortableTable
+          caption={titulo}
+          className="w-full"
+          columns={columns}
+          getRowKey={(linha) => linha.codigoEsferaAdministrativa}
+          initialSort={{ key: "posicao", direction: "asc" }}
+          isPinnedBottom={isOmissoLinha}
+          rows={linhas}
+          style={{ maxHeight: ALTURA }}
+        />
+      </PanelWithTitle>
     </div>
   );
 }

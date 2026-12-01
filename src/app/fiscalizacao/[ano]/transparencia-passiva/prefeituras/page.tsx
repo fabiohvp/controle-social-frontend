@@ -1,7 +1,6 @@
 import DashboardLayout from "@/components/layout/dashboard/DashboardLayout";
 import { RankingMunicipios } from "../../_components/RankingTransparencia";
 import BreadcrumbTransparenciaPassiva from "../BreadcrumbTransparenciaPassiva";
-import AlertaTransparenciaPassiva from "../_components/AlertaTransparenciaPassiva";
 
 export default async function Page({
   params,
@@ -16,7 +15,6 @@ export default async function Page({
       exibirFooter={false}
       itensBreadcrumb={BreadcrumbTransparenciaPassiva}
     >
-      <AlertaTransparenciaPassiva />
       <RankingMunicipios
         acao="GetTransparenciaExecutivo"
         ano={ano}

@@ -1,6 +1,7 @@
 import DashboardLayout from "@/components/layout/dashboard/DashboardLayout";
 import Iframe from "@/components/iframes/Iframe";
 import AlertPanel from "@/components/panel/AlertPanel";
+import PanelWithTitle from "@/components/panel/PanelWithTitle";
 import { ENV } from "@/shared/env";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,14 +16,18 @@ import {
   DadoIndice,
   INDICES_IEGM,
   NotasMunicipio,
+  getAnosIegmAte,
 } from "../iegm";
 
 type Props = { params: Promise<{ ano: string; indice: string }> };
 
 export default async function Page({ params }: Props) {
-  const { ano, indice: slug } = await params;
+  const { ano: anoParam, indice: slug } = await params;
   const indice = INDICES_IEGM.find((i) => i.slug === slug);
-  if (!ANOS_IEGM.includes(Number(ano)) || !indice) notFound();
+  // como no site oficial, um exercício ainda não avaliado exibe o último IEGM publicado
+  const anoDados = getAnosIegmAte(Number(anoParam))[0];
+  if (!anoDados || !indice) notFound();
+  const ano = String(anoDados);
 
   return (
     <DashboardLayout
@@ -86,7 +91,9 @@ async function IndiceTematico({
       </AlertPanel>
       {dados.length ? (
         <div className="mt-2 pb-4">
-          <GraficosIndice dados={dados} />
+          <PanelWithTitle bodyProps={{ className: "block" }} header="Municípios">
+            <GraficosIndice dados={dados} />
+          </PanelWithTitle>
           {slug === "geral" && <TabelaGeral ano={ano} dados={dados} />}
         </div>
       ) : (

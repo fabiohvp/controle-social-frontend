@@ -47,6 +47,20 @@ export async function getDadosPrevidencia<T>(
   )) as T | null;
 }
 
+/**
+ * Nome do método de `PrevidenciaControllers` para o ente: o Estado usa a versão
+ * com sufixo "Estado" (`GetComposicaoAtivoSingleseries` →
+ * `GetComposicaoAtivoEstadoSingleseries`, `GetIValorIndiceCobertura` →
+ * `GetIValorIndiceCoberturaEstado`), como no site oficial.
+ */
+export function getMetodoEsfera(esfera: Esfera, metodo: string) {
+  if (esfera.tipo !== "estado") return metodo;
+  const sufixo = metodo.match(/(Singleseries|Multiseries)$/)?.[0];
+  return sufixo
+    ? `${metodo.slice(0, -sufixo.length)}Estado${sufixo}`
+    : `${metodo}Estado`;
+}
+
 /** `<Municipio|Estado>Controllers/Previdencia/<metodo>`; a API usa `anoReferencia` e `codigoUnidadeGestora` */
 export async function getDadosPrevidenciaEnte<T>(
   { esfera, anoExercicio, codigoUnidadeGestora }: PrevidenciaProps,

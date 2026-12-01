@@ -10,18 +10,24 @@ export type RankingBarChartItem = {
   color: string;
   label: string;
   link?: string;
+  /** Texto do tooltip; padrão: valor formatado. */
+  tooltip?: string;
   value: number;
 };
 
 type Props = {
+  /** Rótulo exibido à direita da barra. Padrão: número com 2 casas + `unit`. */
+  formatLabel?: (value: number) => string;
   items: RankingBarChartItem[];
   labelWidth?: number;
-  maxValue?: number;
+  /** Máximo do eixo; `null` calcula pelo maior valor. */
+  maxValue?: number | null;
   rowHeight?: number;
   unit?: string;
 };
 
 export default function RankingBarChart({
+  formatLabel,
   items,
   labelWidth = 230,
   maxValue = 100,
@@ -29,17 +35,21 @@ export default function RankingBarChart({
   unit = "%",
 }: Props) {
   const { push } = useRouter();
+  const formatar =
+    formatLabel ?? ((value: number) => `${formatNumber(value)}${unit}`);
+  const temNegativo = items.some((o) => o.value < 0);
 
   const options = {
-    grid: { bottom: 5, left: labelWidth, right: 60, top: 5 },
+    grid: { bottom: 5, left: labelWidth, right: 70, top: 5 },
     tooltip: {
       axisPointer: { type: "shadow" },
-      formatter: (d: any) => `${d.name}: <b>${formatNumber(d.value)}${unit}</b>`,
+      formatter: (d: any) =>
+        d.data?.dica ?? `${d.name}: <b>${formatar(d.value)}</b>`,
       trigger: "item",
     },
     xAxis: {
-      max: maxValue,
-      min: 0,
+      max: maxValue ?? undefined,
+      min: temNegativo ? undefined : 0,
       splitLine: { show: false },
       type: "value",
       show: false,
@@ -62,10 +72,12 @@ export default function RankingBarChart({
           itemStyle: { color: o.color },
           link: o.link,
           name: o.label,
+          dica: o.tooltip,
           value: o.value,
         })),
         label: {
-          formatter: (d: any) => `${formatNumber(d.value)}${unit}`,
+          formatter: (d: any) => formatar(d.value),
+          fontWeight: "bold",
           position: "right",
           show: true,
         },

@@ -6,6 +6,7 @@ import PrevidenciaGauge from "@/components/previdencia/PrevidenciaGauge";
 import {
   PrevidenciaProps,
   getDadosPrevidencia,
+  getMetodoEsfera,
 } from "@/components/previdencia/previdenciaApi";
 import MoneyValue from "@/components/values/MoneyValue";
 import { COLOR } from "@/theme/colors";
@@ -13,6 +14,10 @@ import { MultiSerie, SerieItem } from "@/types/Serie";
 import { ReactNode } from "react";
 
 type Valor = { valor: number } | null;
+type GraficosMilitares = {
+  resultadoAtuarial: MultiSerie;
+  necessidadeCoberturaFinanceira: SerieItem[];
+};
 
 const AVISO_PASSIVO_ATUARIAL =
   "O passivo atuarial é atualizado, em regra, apenas no encerramento do exercício, com base na avaliação atuarial anual (dezembro). Assim, ao longo do ano corrente, esse valor pode permanecer baseado na última avaliação disponível, podendo gerar distorções temporárias";
@@ -78,15 +83,17 @@ function CardIndice({
  * de cobertura financeira só existe no Fundo Financeiro (UG "...E0900001").
  */
 export default async function ResultadoAtuarial({
+  esfera,
   anoExercicio,
   codigoUnidadeGestora,
 }: PrevidenciaProps) {
   const params = { anoExercicio, codigoUnidadeGestora };
-  const fundoFinanceiro = codigoUnidadeGestora.includes("E0900001");
+  const militares = esfera.tipo === "estado" && codigoUnidadeGestora.includes("E29");
+  const fundoFinanceiro = codigoUnidadeGestora.includes("E0900001") || militares;
   const atuarial = <T,>(metodo: string) =>
-    getDadosPrevidencia<T>(`ResultadoAtuarial/${metodo}`, params);
+    getDadosPrevidencia<T>(`ResultadoAtuarial/${getMetodoEsfera(esfera, metodo)}`, params);
   const patrimonio = <T,>(metodo: string) =>
-    getDadosPrevidencia<T>(`Patrimonio/${metodo}`, params);
+    getDadosPrevidencia<T>(`Patrimonio/${getMetodoEsfera(esfera, metodo)}`, params);
 
   const [
     aConceder,
@@ -100,6 +107,7 @@ export default async function ResultadoAtuarial({
     evolucaoResultado,
     evolucaoIndiceConcedidos,
     evolucaoSolvencia,
+    graficosMilitares,
   ] = await Promise.all([
     atuarial<Valor>("GetProvisaoBeneficiosAConceder"),
     atuarial<Valor>("GetProvisaoBeneficiosConcedidos"),
@@ -107,17 +115,25 @@ export default async function ResultadoAtuarial({
     patrimonio<Valor>("GetIndiceCoberturaBeneficiosConcedidos"),
     patrimonio<Valor>("GetIValorIndiceCobertura"),
     fundoFinanceiro ? patrimonio<Valor>("GetNecessidadeCoberturaFinanceira") : null,
-    fundoFinanceiro
+    fundoFinanceiro && !militares
       ? patrimonio<SerieItem[]>(
           "GetEvolucaoAnualNecessidadeCoberturaFinanceiraSingleseries"
         )
       : null,
     patrimonio<SerieItem[]>("GetEvolucaoAnualRecursosFinanceirosSingleseries"),
-    atuarial<MultiSerie>("GetEvolucaoAnualResultadoAtuarialMultiseries"),
+    militares
+      ? null
+      : atuarial<MultiSerie>("GetEvolucaoAnualResultadoAtuarialMultiseries"),
     patrimonio<SerieItem[]>(
       "GetEvolucaoAnualIndiceCoberturaBeneficiosConcedidosSingleseries"
     ),
     atuarial<SerieItem[]>("GetEvolucaoAnualIndiceCoberturaSingleseries"),
+    militares
+      ? getDadosPrevidencia<GraficosMilitares>(
+          "ResultadoAtuarial/GetGraficosEvolucaoAnualResultadoAtuarialEstadoMilitares",
+          params
+        )
+      : null,
   ]);
 
   const valorConcedidos = concedidos?.valor ?? null;
@@ -211,7 +227,9 @@ export default async function ResultadoAtuarial({
             titulo="Evolução anual da necessidade de cobertura financeira"
             descricao="Evolução anual da necessidade de cobertura financeira, Diferença negativa entre receitas e despesas previdenciárias, revelando a necessidade de cobertura de insuficiência financeira por meio de aporte financeiro do ente federativo."
           >
-            <SingleSeriesChart dados={evolucaoNecessidade} />
+            <SingleSeriesChart
+              dados={graficosMilitares?.necessidadeCoberturaFinanceira ?? evolucaoNecessidade}
+            />
           </PanelWithDescription>
         </>
       )}
@@ -227,7 +245,10 @@ export default async function ResultadoAtuarial({
         titulo="Evolução anual do resultado atuarial"
         descricao="Evolução anual da diferença entre os recursos previdenciários constituídos (disponibilidades financeiras e ativos garantidores) e as provisões matemáticas previdenciárias (passivo previdenciário), deduzida a cobertura de insuficiência financeira assegurada em lei."
       >
-        <MultiSeriesChart dados={evolucaoResultado} />
+        <MultiSeriesChart
+          dados={graficosMilitares?.resultadoAtuarial ?? evolucaoResultado}
+          negativoVermelho
+        />
       </PanelWithDescription>
       <PanelWithDescription
         className="md:col-span-6"

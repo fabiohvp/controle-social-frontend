@@ -4,6 +4,7 @@ import MultiSeriesChart from "@/components/charts/MultiSeriesChart";
 import PanelWithDescription from "@/components/panel/PanelWithDescription";
 import { MultiSerie } from "@/types/Serie";
 import { useState } from "react";
+import GaugeSituacao, { FAIXAS_TEMPO_FALTANTE } from "./GaugeSituacao";
 
 export type EstatisticaItem = {
   quantidade?: MultiSerie;
@@ -12,20 +13,32 @@ export type EstatisticaItem = {
   idadeMediaProjetada?: MultiSerie;
 };
 
+/** Anos que faltam para a aposentadoria por tipo de servidor (Comum, Professor) */
+export type TempoFaltante = { descricao: string; valor: number };
+
 type Props = {
   labels: [string, string, string];
   servidores?: EstatisticaItem;
   aposentados?: EstatisticaItem;
   pensionistas?: EstatisticaItem;
+  /** até 2019 (avaliação atuarial): idade projetada e tempo faltante na aba de servidores */
+  exibirProjecaoAposentadoria?: boolean;
+  tempoFaltante?: TempoFaltante[];
 };
 
 const CORES_GENERO = ["#8AA2AD", "#9D8AAC"];
+
+function toTitleCase(texto: string) {
+  return texto.toLowerCase().replace(/(^|\s)\S/g, (letra) => letra.toUpperCase());
+}
 
 export default function SeguradosTabs({
   labels,
   servidores,
   aposentados,
   pensionistas,
+  exibirProjecaoAposentadoria,
+  tempoFaltante = [],
 }: Props) {
   const [tabIndex, setTabIndex] = useState(0);
 
@@ -86,6 +99,56 @@ export default function SeguradosTabs({
             corrigirIpca={false}
           />
         </PanelWithDescription>
+
+        {tabIndex === 0 && exibirProjecaoAposentadoria && (
+          <>
+            <PanelWithDescription titulo="Idade média projetada para aposentadoria">
+              <MultiSeriesChart
+                dados={servidores?.idadeMediaProjetada ?? null}
+                cores={CORES_GENERO}
+                formato="numero"
+                corrigirIpca={false}
+              />
+            </PanelWithDescription>
+            <PanelWithDescription
+              className="md:col-span-2"
+              titulo="Tempo médio faltante para aposentadoria"
+            >
+              {tempoFaltante.length ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {tempoFaltante.map((item) => (
+                    <GaugeSituacao
+                      key={item.descricao}
+                      faixas={FAIXAS_TEMPO_FALTANTE}
+                      legenda={false}
+                      rodape="Tempo em anos"
+                      titulo={toTitleCase(item.descricao)}
+                      valor={item.valor}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <span className="center min-h-[120px] text-gray-light text-sm">
+                  Informação indisponível
+                </span>
+              )}
+              {tempoFaltante.length > 0 && (
+                <ul className="mt-2 flex flex-wrap justify-center gap-x-3 text-sm text-gray-dark">
+                  {FAIXAS_TEMPO_FALTANTE.map((faixa) => (
+                    <li key={faixa.nome} className="flex items-center gap-1">
+                      <span
+                        aria-hidden
+                        className="inline-block h-3 w-3 rounded-sm"
+                        style={{ backgroundColor: faixa.cor }}
+                      />
+                      {faixa.nome}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PanelWithDescription>
+          </>
+        )}
       </div>
     </div>
   );

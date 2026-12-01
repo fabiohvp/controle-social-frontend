@@ -15,8 +15,11 @@ export default async function Page({
 }: {
   params: Promise<{ ano: string }>;
 }) {
-  const { ano } = await params;
-  if (!ANOS.includes(Number(ano))) notFound();
+  const { ano: anoParam } = await params;
+  // como no site oficial, um exercício ainda não avaliado exibe o último IEGE publicado
+  const anoDados = ANOS.find((a) => a <= Number(anoParam));
+  if (!anoDados) notFound();
+  const ano = String(anoDados);
 
   const indices = await getData(ano);
 
