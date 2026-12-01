@@ -82,9 +82,9 @@ export default async function Page({ params }: { params: Promise<MunicipioPagePr
           <div className="flex flex-col gap-2">
             <div className="rounded border border-gray-200 bg-white px-3 py-2 text-xs text-gray-500">
               {NOTAS_IEGM.map((n) => (
-                <p className="my-1 flex items-center gap-2" key={n.valor}>
+                <p className="my-1" key={n.valor}>
                   <span
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-full font-bold text-black"
+                    className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full align-middle font-bold text-black"
                     style={{ backgroundColor: n.cor }}
                   >
                     {n.nota}

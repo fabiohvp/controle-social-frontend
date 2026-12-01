@@ -85,7 +85,7 @@ const FAIXAS = [
 function Nota({ nota }: { nota: string }) {
   return (
     <span
-      className="inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-black"
+      className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full align-middle text-xs font-bold text-black"
       style={{ backgroundColor: getCorNota(nota) }}
     >
       {formatarNota(nota)}
@@ -153,7 +153,7 @@ export function IndiceEfetividade({
           </div>
           <div className="rounded border border-gray-200 bg-white px-3 py-2 text-xs text-gray-500">
             {FAIXAS.map((f) => (
-              <p className="my-1 flex items-center gap-2" key={f.nota}>
+              <p className="my-1" key={f.nota}>
                 <Nota nota={f.nota} /> {f.faixa}
               </p>
             ))}

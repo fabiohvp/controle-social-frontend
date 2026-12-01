@@ -149,9 +149,9 @@ function Legenda({ dados }: { dados: DadoIndice[] }) {
         })}
       </div>
       {NOTAS_IEGM.map((n) => (
-        <p className="my-1 flex items-center gap-2" key={n.valor}>
+        <p className="my-1" key={n.valor}>
           <span
-            className="inline-flex h-5 w-5 items-center justify-center rounded-full font-bold text-black"
+            className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full align-middle font-bold text-black"
             style={{ backgroundColor: n.cor }}
           >
             {n.nota}
