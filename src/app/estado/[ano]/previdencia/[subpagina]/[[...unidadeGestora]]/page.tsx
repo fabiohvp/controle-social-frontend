@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import DadosAcumuladosAte from "@/components/panel/DadosAcumuladosAte";
 import { AvisoDeclaratorio } from "@/components/previdencia/AvisoPrevidencia";
 import Despesas from "@/components/previdencia/despesas/Despesas";
 import Patrimonio from "@/components/previdencia/patrimonio/Patrimonio";
@@ -74,7 +75,17 @@ export default async function Page({ params }: Props) {
       conteudo = <ProjecoesAtuariais {...prevProps} />;
       break;
     case "resultado-atuarial":
-      conteudo = <ResultadoAtuarial {...prevProps} />;
+      // como no legado: último mês com PCM homologada pela UG selecionada
+      conteudo = (
+        <>
+          <DadosAcumuladosAte
+            ano={ano}
+            controller="EstadoControllers"
+            codigoUnidadeGestora={ug.codigo}
+          />
+          <ResultadoAtuarial {...prevProps} />
+        </>
+      );
       break;
     case "situacao-previdenciaria":
       conteudo = <SituacaoPrevidenciaria {...prevProps} />;

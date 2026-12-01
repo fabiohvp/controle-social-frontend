@@ -54,4 +54,3 @@ Não foi refeita a varredura completa das 262 páginas: o legado leva ~30 s por 
 - "Obtendo os dados..." aparece como texto ausente quando o legado ainda não tinha carregado; não é conteúdo.
 - Tabelas de processos: o legado junta várias UGs (ou classificação + responsável) numa só célula; o novo usa uma linha por item. Os dados são os mesmos.
 - Projeções atuariais do Estado: a data base vem da API (`GetProjecaoAtuarialInformacoes`); o legado mostrava a avaliação anterior no momento da varredura.
-- Previdência do Estado › Resultado atuarial: falta o aviso "Dados acumulados até DEZEMBRO".
