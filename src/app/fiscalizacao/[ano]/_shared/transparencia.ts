@@ -12,6 +12,7 @@ export type AcaoTransparencia =
   | "GetTransparenciaLegislativo";
 
 export type RankingEsferaAdministrativa = {
+  idEsferaAdministrativa: number;
   codigoEsferaAdministrativa: string;
   nomeEsferaAdministrativa: string;
   posicao: number;
@@ -51,6 +52,52 @@ export function getFaixa(valor: number | null) {
 export function getCor(valor: number | null) {
   return getFaixa(valor)?.cor ?? COR_OMISSO;
 }
+
+const ANO_INICIAL_TRANSPARENCIA = 2015;
+
+/**
+ * Como no site oficial: quando o exercício pedido ainda não foi avaliado,
+ * exibe o último exercício com dados (ex.: controle interno 2025 => 2020).
+ */
+export const getRankingTransparenciaComFallback = cache(
+  async <T>(
+    controller: ControllerTransparencia,
+    acao: AcaoTransparencia,
+    ano: string
+  ): Promise<{ ano: string; dados: T[] | null }> => {
+    for (let a = Number(ano); a >= ANO_INICIAL_TRANSPARENCIA; a--) {
+      const dados = await getRankingTransparencia<T>(controller, acao, String(a));
+      if (dados?.length) return { ano: String(a), dados };
+    }
+    return { ano, dados: null };
+  }
+);
+
+export type DocumentoTransparencia = {
+  idDocumento: number;
+  numeroDocumento?: string;
+  chaveSeguranca: string;
+};
+
+/** Relatório da fiscalização do exercício (`GetDocumentoEChaveSeguranca`) */
+export const getDocumentoTransparencia = cache(
+  async (controller: ControllerTransparencia, ano: string): Promise<string | null> => {
+    try {
+      const res = await fetch(
+        `${ENV.apiUrl}/TransparenciaControllers/${controller}/GetDocumentoEChaveSeguranca?anoExercicio=${ano}&v=${ENV.apiVersion}`,
+        { next: { revalidate: 86400 } }
+      );
+      if (!res.ok) return null;
+      const texto = await res.text();
+      const doc = texto ? (JSON.parse(texto) as DocumentoTransparencia | null) : null;
+      return doc?.idDocumento
+        ? `https://servicos.tcees.tc.br/DocumentoDisponibilizado/BaixarDocumentoDisponibilizado?idDocumento=${doc.idDocumento}&key=${doc.chaveSeguranca}`
+        : null;
+    } catch {
+      return null;
+    }
+  }
+);
 
 export const getRankingTransparencia = cache(
   async <T>(

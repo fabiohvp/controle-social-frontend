@@ -106,3 +106,37 @@ export function formatarNotaIegm(nota?: string | null) {
   if (!nota) return "?";
   return nota.replace("mais", "+").replace("indefinido", "?").toUpperCase();
 }
+
+/** Cor da nota textual de `GetTodosIndices` (ex.: `cmais`). */
+export function getCorNotaIegm(nota?: string | null) {
+  const texto = formatarNotaIegm(nota);
+  return (NOTAS_IEGM.find((n) => n.nota === texto) ?? NOTAS_IEGM[5]).cor;
+}
+
+/** Ano com dados mais recente até `ano` (o site oficial exibe o último IEGM publicado). */
+export function getAnosIegmAte(ano: number) {
+  return ANOS_IEGM.filter((a) => a <= ano).sort((a, b) => b - a);
+}
+
+export const FAIXAS_RESULTADO_IEGM = [
+  { nota: "A", faixa: "Altamente Efetiva", criterio: "IEGM com pelo menos 90% da nota máxima e, no mínimo, 5 índices com nota A" },
+  { nota: "B+", faixa: "Muito efetiva", criterio: "IEGM entre 75,0% e 89,9% da nota máxima" },
+  { nota: "B", faixa: "Efetiva", criterio: "IEGM entre 60,0% e 74,9% da nota máxima" },
+  { nota: "C+", faixa: "Em fase de adequação", criterio: "IEGM entre 50,0% e 59,9% da nota máxima" },
+  { nota: "C", faixa: "Baixo nível de adequação", criterio: "IEGM menor ou igual a 49,9%" },
+];
+
+export const CRITERIOS_ADICIONAIS_IEGM_ATE_2022 = [
+  "Diminuição de 01 (um) grau na nota geral do IEGM quando não ocorrer o atingimento da aplicação de 25% na Educação;",
+  "Índice Componente - Realocação para a faixa de resultado C – Baixo Nível de Adequação: quando não observar o contido no artigo 29-A da Constituição Federal.",
+];
+
+export const CRITERIOS_ADICIONAIS_IEGM = [
+  "REALOCAÇÃO PARA A FAIXA DE RESULTADO DE NOTA C – BAIXO NÍVEL DE ADEQUAÇÃO: quando não observar o contido do artigo 29-A da Constituição Federal;",
+  "DIMINUIÇÃO DE UM GRAU NA NOTA GERAL DO I-FISCAL: quando a despesa com pessoal do Poder Executivo ultrapassar o limite de 54%;",
+  "DIMINUIÇÃO DE UM GRAU NA NOTA GERAL DO I-FISCAL: quando as Operações de Crédito Realizadas ultrapassarem Despesas de Capital Liquidadas no exercício;",
+  "DIMINUIÇÃO DE UM GRAU NA NOTA GERAL DO I-EDUC: quando não ocorrer o atingimento da aplicação do FUNDEB de 90% no exercício avaliado;",
+  "DIMINUIÇÃO DE UM GRAU NA NOTA GERAL DO I-EDUC: quando não ocorrer o atingimento da aplicação do FUNDEB Profissionais de Educação de 70% com os Profissionais da Educação no exercício avaliado;",
+  "DIMINUIÇÃO DE UM GRAU NA NOTA GERAL DO I-EDUC quando não ocorrer o atingimento da aplicação de 25% na Educação;",
+  "DIMINUIÇÃO DE UM GRAU NA NOTA GERAL DO I-SAÚDE: quando não ocorrer o atingimento da aplicação de 15% na Saúde.",
+];

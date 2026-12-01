@@ -1,4 +1,4 @@
-import ObrigacaoEnvioEnte from "@/components/obrigacao-de-envio/ObrigacaoEnvioEnte";
+import ObrigacoesOrgaos from "@/components/obrigacao-de-envio/ObrigacoesOrgaos";
 import { getEsferaMunicipio } from "@/shared/esfera";
 import { notFound } from "next/navigation";
 import { MunicipioPageProps } from "../../routes";
@@ -12,5 +12,5 @@ export default async function Page({
   const esfera = await getEsferaMunicipio(municipio);
   if (!esfera) notFound();
 
-  return <ObrigacaoEnvioEnte ano={ano} esfera={esfera} />;
+  return <ObrigacoesOrgaos ano={ano} esfera={esfera} />;
 }
