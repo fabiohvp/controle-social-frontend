@@ -6,7 +6,7 @@ type Props = {
   paragrafos: ReactNode[];
   logo?: ReactNode;
   /** lista de notas após os parágrafos (ex.: saneamento) */
-  notas?: string[];
+  notas?: ReactNode[];
   tituloNotas?: string;
 };
 
