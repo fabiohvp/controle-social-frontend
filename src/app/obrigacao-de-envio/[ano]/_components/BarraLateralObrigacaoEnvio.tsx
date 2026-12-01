@@ -9,13 +9,13 @@ export default function BarraLateralObrigacaoEnvio() {
   return (
     <>
       <SidebarItem
-        href={`/obrigacao-de-envio/${routeParams.ano}/municipios`}
+        href={`/obrigacao-de-envio/${routeParams.ano}/remessas/municipios`}
         icon={<FaMapMarkerAlt className="text-xl" />}
         text="Municípios"
         tooltip="Municípios"
       />
       <SidebarItem
-        href={`/obrigacao-de-envio/${routeParams.ano}/estado`}
+        href={`/obrigacao-de-envio/${routeParams.ano}/remessas/estado`}
         icon={<EstadoIcon color="white" />}
         text="Estado"
         tooltip="Estado"

@@ -1,8 +1,8 @@
 "use client";
 import BreadcrumbAno from "@/components/breadcrumb/BreadcrumbAno";
 import { useAtom } from "jotai";
-import BreadcrumbPrestacaoDeContaLabel from "../../../_components/BreadcrumbPrestacaoDeContaLabel";
-import BreadcrumbMonitoramentoLabel from "../_components/BreadcrumbMonitoramentoLabel";
+import BreadcrumbObrigacaoEnvioGrupos from "../../../_components/BreadcrumbObrigacaoEnvioGrupos";
+import BreadcrumbObrigacaoEnvioLabel from "../../../_components/BreadcrumbObrigacaoEnvioLabel";
 import BreadcrumbMonitoramentoMunicipiosNomes from "../_components/BreadcrumbMonitoramentoMunicipiosNomes";
 import BreadcrumbMonitoramentoTipoEsferaAdministrativa from "../_components/BreadcrumbMonitoramentoTipoEsferaAdministrativa";
 import { monitoramentoState } from "./monitoramentoState";
@@ -13,8 +13,8 @@ export default function BreadcrumbMonitoramento() {
 
   return (
     <>
-      <BreadcrumbPrestacaoDeContaLabel />
-      <BreadcrumbMonitoramentoLabel />
+      <BreadcrumbObrigacaoEnvioLabel />
+      <BreadcrumbObrigacaoEnvioGrupos />
       <BreadcrumbMonitoramentoTipoEsferaAdministrativa />
       <BreadcrumbMonitoramentoMunicipiosNomes />
       <BreadcrumbAno anos={state.anos} generateUrl={generateMonitoramentoUrl} />

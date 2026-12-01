@@ -783,7 +783,7 @@ export default function Novidades({ className, ...props }: Props) {
           <li>
             Painel para
             <Link
-              href="/prestacao-de-conta/2019/municipios/monitoramento/todos"
+              href="/obrigacao-de-envio/2019/monitoramento-de-deliberacoes/municipios/todos"
               prefetch={false}
             >
               monitoramento de providências

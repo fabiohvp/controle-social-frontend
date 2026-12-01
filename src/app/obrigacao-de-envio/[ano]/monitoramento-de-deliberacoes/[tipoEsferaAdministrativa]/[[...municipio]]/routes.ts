@@ -10,10 +10,10 @@ export function generateMonitoramentoUrl({
   tipoEsferaAdministrativa,
 }: MonitoramentoPageProps) {
   if (tipoEsferaAdministrativa === "estado") {
-    return `/prestacao-de-conta/${ano}/${tipoEsferaAdministrativa}/monitoramento`;
+    return `/obrigacao-de-envio/${ano}/monitoramento-de-deliberacoes/${tipoEsferaAdministrativa}`;
   }
   const mun = Array.isArray(municipio) ? municipio[0] : municipio;
-  return `/prestacao-de-conta/${ano}/${tipoEsferaAdministrativa}/monitoramento/${
+  return `/obrigacao-de-envio/${ano}/monitoramento-de-deliberacoes/${tipoEsferaAdministrativa}/${
     mun ?? "todos"
   }`;
 }

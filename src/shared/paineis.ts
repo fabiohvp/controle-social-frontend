@@ -230,7 +230,7 @@ export const PAINEIS_PRESTACAO_DE_CONTA: Painel[] = [
   {
     titulo: "Monitoramentos",
     secao: SECAO.prestacaoDeConta,
-    href: "/prestacao-de-conta/{ano}/municipios/monitoramento/todos",
+    href: "/obrigacao-de-envio/{ano}/monitoramento-de-deliberacoes/municipios/todos",
     ano: "prestacaoDeConta",
     palavrasChave: ["deliberações"],
   },

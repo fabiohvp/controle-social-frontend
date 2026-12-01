@@ -2,10 +2,10 @@ import { getDataAtual } from "@/shared/date";
 import { getEsferasAdministrativas } from "@/shared/esferaAdministrativa";
 import { getDatasLimites } from "@/shared/municipio";
 import { handleSettledPromise } from "@/shared/promise";
-import { getObrigacaoesDeEnvios } from "../_api/getObrigacaoesDeEnvios";
-import { getRemessas } from "../_api/getRemessas";
-import ObrigacaoEnvioLayout from "../_components/ObrigacaoEnvioLayout";
-import { getDoughnut } from "../_shared/getDoughnuts";
+import { getObrigacaoesDeEnvios } from "../../_api/getObrigacaoesDeEnvios";
+import { getRemessas } from "../../_api/getRemessas";
+import ObrigacaoEnvioLayout from "../../_components/ObrigacaoEnvioLayout";
+import { getDoughnut } from "../../_shared/getDoughnuts";
 
 type Props = Promise<{
   ano: string;

@@ -335,7 +335,7 @@ function DropdownPrestacoesContas() {
         </DropdownItem>
         <DropdownItem>
           <Link
-            href={`/prestacao-de-conta/${ano}/municipios/monitoramento/todos`}
+            href={`/obrigacao-de-envio/${ano}/monitoramento-de-deliberacoes/municipios/todos`}
             prefetch={false}
           >
             Monitoramentos
@@ -400,15 +400,13 @@ function DropdownObrigacoes() {
   const globalState = useGlobalState();
   const params = useParams<AnoProps>();
   const anoObrigacao = params.ano ?? globalState.anos.obrigacaoEnvio.anoAtual;
-  const anoPrestacao =
-    params.ano ?? globalState.anos.prestacaoDeConta.anoAtual;
 
   return (
     <DropdownMenu icon={<ObrigacoesIcon />} title="Obrigações">
       <ul className="font-normal">
         <DropdownItem>
           <Link
-            href={`/obrigacao-de-envio/${anoObrigacao}/municipios`}
+            href={`/obrigacao-de-envio/${anoObrigacao}/remessas/municipios`}
             prefetch={false}
           >
             Remessas
@@ -416,7 +414,7 @@ function DropdownObrigacoes() {
         </DropdownItem>
         <DropdownItem>
           <Link
-            href={`/prestacao-de-conta/${anoPrestacao}/municipios/monitoramento/todos`}
+            href={`/obrigacao-de-envio/${anoObrigacao}/monitoramento-de-deliberacoes/municipios/todos`}
             prefetch={false}
           >
             Monitoramento de deliberações

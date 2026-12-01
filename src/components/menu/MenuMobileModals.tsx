@@ -144,7 +144,7 @@ export default function MenuMobileModals() {
           </Link>
         </li>
         <li>
-          <Link href={`/obrigacao-de-envio/${ANO_CORRENTE}/municipios`} prefetch={false}>
+          <Link href={`/obrigacao-de-envio/${ANO_CORRENTE}/remessas/municipios`} prefetch={false}>
             <section>
               <h5>OBRIGAÇÕES</h5>
               <div>...dos jurisdicionados junto ao TCE-ES</div>

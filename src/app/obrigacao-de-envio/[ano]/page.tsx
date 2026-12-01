@@ -7,7 +7,7 @@ export default async function Page({ params }: Props) {
 	const resolvedParams = await params;
   const url = generateObrigacaoEnvioUrl({
     ...resolvedParams,
-    pagina: "municipios",
+    pagina: "municipios", // redireciona para remessas/municipios
     pathname: "",
   });
   return redirect(url);
