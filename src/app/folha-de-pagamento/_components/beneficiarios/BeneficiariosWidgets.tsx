@@ -5,6 +5,7 @@ import { formatCurrency, formatInt, formatMoneyKMB } from "@/formatters/number";
 import { COLOR } from "@/theme/colors";
 import { MultiSerie } from "@/types/Serie";
 import { FolhaDePagamentoFiltros, getFolhaDePagamento } from "../../folhaDePagamentoApi";
+import { acumularMultiSerie } from "../acumular";
 
 type Props = { filtros: FolhaDePagamentoFiltros };
 type Tipo = "inativos" | "pensionistas";
@@ -144,19 +145,6 @@ export async function EvolucaoBeneficiariosPorVinculoWidget({
   );
 }
 
-/** Soma acumulada mês a mês de cada série. */
-function acumular(dados: MultiSerie | null): MultiSerie | null {
-  if (!dados) return null;
-  const somas = dados.labels.map(() => 0);
-  return {
-    labels: dados.labels,
-    series: dados.series.map((serie) => ({
-      name: serie.name,
-      values: serie.values.map((v, i) => (somas[i] += v ?? 0)),
-    })),
-  };
-}
-
 export async function EvolucaoPagamentosBeneficiariosWidget({
   filtros,
   acumulado = false,
@@ -165,7 +153,7 @@ export async function EvolucaoPagamentosBeneficiariosWidget({
     "GetEvolucaoMensalPagamentosInativosPensionistas",
     filtros
   );
-  const dados = acumulado ? acumular(data) : data;
+  const dados = acumulado ? acumularMultiSerie(data) : data;
   return (
     <PanelWithTitle
       header={
