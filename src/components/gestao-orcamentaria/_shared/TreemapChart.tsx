@@ -17,11 +17,21 @@ export type TreemapNo = {
 
 const COMPONENTS = [TreemapSeries, TooltipComponent, CanvasRenderer];
 
-function getNos(nos: TreemapNo[]): object[] {
+/** Cinzas do treemap do site oficial: faixa "Visão geral" e retângulos */
+const COR_RAIZ = "#3d4b57";
+const COR_NO = "#636e79";
+const RAIZ = "Visão geral";
+
+/** "RECEITAS CORRENTES" => "Receitas Correntes" (o site oficial usa toTitleCase) */
+function toTitleCase(texto: string) {
+  return texto.toLowerCase().replace(/(^|\s)\S/g, (letra) => letra.toUpperCase());
+}
+
+function getNos(nos: TreemapNo[]): { name: string; value: number; children?: object[] }[] {
   return nos
     .filter((no) => no.value > 0)
     .map((no) => ({
-      name: no.label,
+      name: toTitleCase(no.label ?? ""),
       value: no.value,
       children: no.data?.length ? getNos(no.data) : undefined,
     }));
@@ -31,6 +41,7 @@ function getNos(nos: TreemapNo[]): object[] {
 export default function TreemapChart({ dados }: { dados: TreemapNo[] | null }) {
   if (!dados?.length) return <NoDataChart style={{ minHeight: 550 }} />;
 
+  const nos = getNos(dados);
   const options: EChartsCoreOption = {
     tooltip: {
       confine: true,
@@ -46,26 +57,26 @@ export default function TreemapChart({ dados }: { dados: TreemapNo[] | null }) {
         `${treePathInfo
           .slice(1)
           .map((p) => p.name)
-          .join(" > ")}<br/><b>R$ ${formatFloat(value)}</b>` || name,
+          .filter((n) => n !== RAIZ)
+          .join(" > ") || name}<br/><b>R$ ${formatFloat(value)}</b>`,
     },
     series: [
       {
         type: "treemap",
-        data: getNos(dados),
+        data: [{ name: RAIZ, value: nos.reduce((s, n) => s + n.value, 0), children: nos }],
         roam: false,
         nodeClick: "zoomToNode",
         leafDepth: 1,
         width: "100%",
         height: "88%",
         breadcrumb: { show: true, bottom: 0 },
-        label: { show: true, formatter: "{b}", overflow: "truncate" },
-        upperLabel: { show: true, height: 22 },
+        label: { show: true, formatter: "{b}", overflow: "truncate", color: "#fff" },
+        upperLabel: { show: true, height: 22, color: "#fff" },
+        itemStyle: { borderColor: "#fff", borderWidth: 1, gapWidth: 1, color: COR_NO },
         levels: [
-          {
-            itemStyle: { borderColor: "#fff", borderWidth: 2, gapWidth: 2 },
-            colorSaturation: [0.35, 0.6],
-          },
-          { colorSaturation: [0.3, 0.55], itemStyle: { gapWidth: 1 } },
+          { itemStyle: { borderWidth: 0, gapWidth: 2, color: COR_RAIZ } },
+          { itemStyle: { color: COR_NO, borderColor: "#fff", borderWidth: 1 } },
+          { itemStyle: { color: COR_NO } },
         ],
       },
     ],

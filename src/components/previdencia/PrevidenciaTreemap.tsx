@@ -58,12 +58,13 @@ export default function PrevidenciaTreemap({ dados, ano }: Props) {
         roam: false,
         nodeClick: "zoomToNode",
         breadcrumb: { show: true, bottom: 0 },
-        label: { show: true, formatter: "{b}" },
-        upperLabel: { show: true, height: 24 },
-        itemStyle: { borderColor: "#fff", borderWidth: 1, gapWidth: 1 },
+        label: { show: true, formatter: "{b}", color: "#fff" },
+        upperLabel: { show: true, height: 24, color: "#fff" },
+        itemStyle: { borderColor: "#fff", borderWidth: 1, gapWidth: 1, color: "#636e79" },
         levels: [
-          { itemStyle: { borderWidth: 0, gapWidth: 2 } },
-          { colorSaturation: [0.35, 0.6] },
+          { itemStyle: { borderWidth: 0, gapWidth: 2, color: "#3d4b57" } },
+          { itemStyle: { color: "#636e79" } },
+          { itemStyle: { color: "#636e79" } },
         ],
         data: [
           {
