@@ -171,6 +171,17 @@ export default function TabelaProcessos({ colunas, itens, vazio }: Props) {
           ))}
         </tbody>
       </table>
+      <div className="mt-2 text-sm text-gray-600">
+        <p>
+          Para ter acesso a diversas outras informações sobre os processos, tais
+          como documentos, vídeos, movimentações, etc. basta clicar no número do
+          processo.
+        </p>
+        <p>
+          No exercício em que há processo de recurso, a coluna Situação
+          refere-se ao Parecer Prévio emitido em sede de recurso.
+        </p>
+      </div>
     </div>
   );
 }
