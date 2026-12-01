@@ -5,13 +5,23 @@ import {
   CardsEducacao,
   GraficosEducacao,
   ProfissionaisNasEscolas,
+  getRecorteEducacao,
 } from "../_components/ProfissionaisEducacao";
+import SeletorRecorteEducacao from "../_components/SeletorRecorteEducacao";
+import { getMunicipios } from "@/shared/municipio";
 
 function Carregando() {
   return <div className="animate-pulse p-4 text-center opacity-60">Carregando...</div>;
 }
 
-export default async function Page() {
+type Props = {
+  searchParams: Promise<{ rede?: string; municipio?: string }>;
+};
+
+export default async function Page({ searchParams }: Props) {
+  const recorte = getRecorteEducacao(await searchParams);
+  const municipio = (await getMunicipios()).find((m) => m.codigo === recorte.municipio);
+
   return (
     <>
       <PanelWithTitleCollapsible
@@ -32,18 +42,22 @@ export default async function Page() {
         </div>
       </PanelWithTitleCollapsible>
       <div className="mt-2 flex flex-col gap-4">
+        <SeletorRecorteEducacao recorte={recorte} />
         <div>
           <h3 className="text-lg font-bold">Professores</h3>
           <hr className="my-2" />
         </div>
         <Suspense fallback={<Carregando />}>
-          <CardsEducacao tipo="ativo" />
+          <CardsEducacao tipo="ativo" recorte={recorte} />
         </Suspense>
         <Suspense fallback={<Carregando />}>
-          <GraficosEducacao tipo="ativo" />
+          <GraficosEducacao tipo="ativo" recorte={recorte} />
         </Suspense>
         <Suspense fallback={<Carregando />}>
-          <ProfissionaisNasEscolas />
+          <ProfissionaisNasEscolas
+            recorte={recorte}
+            nomeNormalizadoMunicipio={municipio?.nomeNormalizado}
+          />
         </Suspense>
       </div>
     </>

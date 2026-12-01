@@ -16,6 +16,26 @@ import { cache } from "react";
 /** "inativo" = professores aposentados; "ativo" = profissionais em exercício */
 export type TipoProfissional = "ativo" | "inativo";
 
+/** Recorte do legado: /profissionais/{ano}/{todos|estadual|municipal}/{codigo} */
+export type RedeEducacao = "todos" | "estadual" | "municipal";
+export type RecorteEducacao = { rede: RedeEducacao; municipio: string };
+
+export const RECORTE_PADRAO: RecorteEducacao = { rede: "todos", municipio: "todos" };
+
+/** Lê o recorte da query string (?rede=municipal&municipio=077). */
+export function getRecorteEducacao(params: {
+  rede?: string;
+  municipio?: string;
+}): RecorteEducacao {
+  const rede: RedeEducacao =
+    params.rede === "estadual" || params.rede === "municipal" ? params.rede : "todos";
+  const municipio =
+    rede === "municipal" && /^\d{3}$/.test(params.municipio ?? "")
+      ? params.municipio!
+      : "todos";
+  return { rede, municipio };
+}
+
 type Pagamentos = {
   valorBruto: number | null;
   valorDesconto: number | null;
@@ -54,13 +74,14 @@ const getApi = cache(async (acao: string, query: string): Promise<unknown> => {
 function getEducacao<T>(
   acao: string,
   tipo: TipoProfissional,
+  recorte: RecorteEducacao,
   { mes = true }: { mes?: boolean | null } = {}
 ) {
   const { ano, mes: mesAtual } = getPeriodoEducacao();
   const params = new URLSearchParams({
     anoExercicio: String(ano),
-    isMunicipio: "todos",
-    codigoEsferaAdministrativa: "todos",
+    isMunicipio: recorte.rede,
+    codigoEsferaAdministrativa: recorte.municipio,
   });
   if (mes === true) params.set("mes", String(mesAtual));
   if (mes === null) params.set("mes", "null");
@@ -150,20 +171,23 @@ function CardProporcao({
 }
 
 /** Quatro cartões do topo das páginas Profissionais e Inativos. */
-export async function CardsEducacao({ tipo }: { tipo: TipoProfissional }) {
+export async function CardsEducacao({
+  tipo,
+  recorte = RECORTE_PADRAO,
+}: {
+  tipo: TipoProfissional;
+  recorte?: RecorteEducacao;
+}) {
   const { mes } = getPeriodoEducacao();
   const [pagamentos, acumulado, professores, proporcao] = await Promise.all([
-    getEducacao<Pagamentos>("GetPagamentosProfissionais", tipo),
-    getEducacao<Pagamentos>("GetQuantidadePagamentoProfissionalConsolidado", tipo, {
+    getEducacao<Pagamentos>("GetPagamentosProfissionais", tipo, recorte),
+    getEducacao<Pagamentos>("GetQuantidadePagamentoProfissionalConsolidado", tipo, recorte, {
       mes: null,
     }),
-    getEducacao<Professores>("GetPagamentosProfessores", tipo),
+    getEducacao<Professores>("GetPagamentosProfessores", tipo, recorte),
     tipo === "inativo"
-      ? getEducacao<Record<string, number>[]>("GetQuantidadeAtivoInativo", tipo)
-      : getEducacao<{ quantidadeAlunos: number; quantidadeAlunosProfessores: number }>(
-          "GetQuantidadeAlunos",
-          tipo
-        ),
+      ? getEducacao<Record<string, number>[]>("GetQuantidadeAtivoInativo", tipo, recorte)
+      : getEducacao<{ quantidadeAlunos: number; quantidadeAlunosProfessores: number }>("GetQuantidadeAlunos", tipo, recorte),
   ]);
   const { ano } = getPeriodoEducacao();
   const nomeMes = getMonthNames()[mes - 1];
@@ -230,17 +254,23 @@ function Pizza({
 }
 
 /** Gráficos de pagamentos, ocupações, sexo, idade, instrução e evolução. */
-export async function GraficosEducacao({ tipo }: { tipo: TipoProfissional }) {
+export async function GraficosEducacao({
+  tipo,
+  recorte = RECORTE_PADRAO,
+}: {
+  tipo: TipoProfissional;
+  recorte?: RecorteEducacao;
+}) {
   const [vinculo, sexo, faixaEtaria, duracao, instrucao, evolucao] =
     await Promise.all([
-      getEducacao<PagamentoPorVinculo>("GetPagamentoPorVinculoEducacao", tipo),
-      getEducacao<MultiSerie>("GetQuantidadeProfessoresPorSexo", tipo),
-      getEducacao<ItemNomeValor[]>("GetQuantidadePorFaixaEtariaEducacao", tipo),
+      getEducacao<PagamentoPorVinculo>("GetPagamentoPorVinculoEducacao", tipo, recorte),
+      getEducacao<MultiSerie>("GetQuantidadeProfessoresPorSexo", tipo, recorte),
+      getEducacao<ItemNomeValor[]>("GetQuantidadePorFaixaEtariaEducacao", tipo, recorte),
       tipo === "ativo"
-        ? getEducacao<ItemNomeValor[]>("GetQuantidadeDuracaoVinculoEducacao", tipo)
+        ? getEducacao<ItemNomeValor[]>("GetQuantidadeDuracaoVinculoEducacao", tipo, recorte)
         : Promise.resolve(null),
-      getEducacao<FolhaChartItem[]>("GetQuantidadePorGrauDeInstrucaoEducacao", tipo),
-      getEducacao<MultiSerie>("GetEvolucaoMensalPorTipoVinculo", tipo, {
+      getEducacao<FolhaChartItem[]>("GetQuantidadePorGrauDeInstrucaoEducacao", tipo, recorte),
+      getEducacao<MultiSerie>("GetEvolucaoMensalPorTipoVinculo", tipo, recorte, {
         mes: false,
       }),
     ]);
@@ -314,10 +344,16 @@ function top5(dados: MultiSerie | null): MultiSerie | null {
 }
 
 /** Bloco "Profissionais da educação nas escolas" (somente ativos). */
-export async function ProfissionaisNasEscolas() {
+export async function ProfissionaisNasEscolas({
+  recorte = RECORTE_PADRAO,
+  nomeNormalizadoMunicipio,
+}: {
+  recorte?: RecorteEducacao;
+  nomeNormalizadoMunicipio?: string;
+}) {
   const [quantidade, pagamentos] = await Promise.all([
-    getEducacao<MultiSerie>("GetProfissionaisPorEscola", "ativo"),
-    getEducacao<MultiSerie>("GetPagamentoProfissionaisPorEscola", "ativo"),
+    getEducacao<MultiSerie>("GetProfissionaisPorEscola", "ativo", recorte),
+    getEducacao<MultiSerie>("GetPagamentoProfissionaisPorEscola", "ativo", recorte),
   ]);
   return (
     <>
@@ -343,17 +379,134 @@ export async function ProfissionaisNasEscolas() {
           />
         </PanelWithTitle>
       </div>
+      {recorte.rede !== "todos" && <AplicacaoEnsino recorte={recorte} />}
       <p>
         Para informações sobre aplicação em manutenção e desenvolvimento do
-        ensino{" "}
+        ensino clique{" "}
         <Link
           className="text-primary underline"
-          href={`/estado/${getPeriodoEducacao().ano}/gestao-fiscal/educacao`}
+          href={
+            recorte.rede === "municipal" && nomeNormalizadoMunicipio
+              ? `/municipio/${getPeriodoEducacao().ano}/${nomeNormalizadoMunicipio}/gestao-fiscal/educacao`
+              : `/estado/${getPeriodoEducacao().ano}/gestao-fiscal/educacao`
+          }
         >
-          clique aqui
+          aqui
         </Link>
         .
       </p>
+    </>
+  );
+}
+
+type SumarioEducacao = {
+  aplicacao: number;
+  aplicacaoPerCapita: number;
+  valorDeclarado?: number;
+  participacaoMunicipal?: number;
+  rankingMunicipal?: number;
+  rankingPerCapitaMunicipal?: number;
+};
+
+const getApiControllers = cache(async (url: string): Promise<unknown> => {
+  try {
+    const res = await fetch(`${ENV.apiUrl}/${url}`);
+    return res.ok && res.status !== 204 ? await res.json() : null;
+  } catch {
+    return null;
+  }
+});
+
+/** Bloco "Aplicação em manutenção e desenvolvimento do ensino" (recortes estadual e municipal). */
+async function AplicacaoEnsino({ recorte }: { recorte: RecorteEducacao }) {
+  const { ano } = getPeriodoEducacao();
+  const estadual = recorte.rede === "estadual";
+  const idEsfera = estadual ? 81 : Number(recorte.municipio);
+  const [sumario, totalBruto, alunosEstado] = await Promise.all([
+    getApiControllers(
+      `${estadual ? "EstadoControllers" : "MunicipioControllers"}/Educacao/GetSumario?anoExercicio=${ano}&idEsferaAdministrativa=${idEsfera}`
+    ) as Promise<SumarioEducacao | null>,
+    getApiControllers(
+      `FolhaPagamentoControllers/FolhaPagamento/GetTotalBrutoProfissional?anoExercicio=${ano}&isMunicipio=${recorte.rede}&codigoEsferaAdministrativa=${estadual ? "500" : recorte.municipio}&tipo=ativo`
+    ) as Promise<{ valorTotalBruto: number; mesAcumulado: number } | null>,
+    estadual
+      ? (getApiControllers(
+          `EstadoControllers/Educacao/GetQuantidadeAlunos?anoExercicio=${ano}`
+        ) as Promise<{ alunos: number } | null>)
+      : Promise.resolve(null),
+  ]);
+  if (!sumario || !totalBruto) return null;
+
+  const moeda = (v: number | undefined) => `R$${formatCurrency(v ?? 0)}`;
+  const mesAcumulado = getMonthNames()[totalBruto.mesAcumulado - 1];
+  const percentualProfessores = sumario.aplicacao
+    ? `${formatFloat((totalBruto.valorTotalBruto / sumario.aplicacao) * 100)}%`
+    : "-";
+  const pagamentosProfessores = (
+    <Linha
+      rotulo={`Pagamentos aos professores acumulados até ${mesAcumulado}/${ano}`}
+      valor={moeda(totalBruto.valorTotalBruto)}
+    />
+  );
+  const percentual = (
+    <Linha rotulo="Percentual gasto com folha de professores" valor={percentualProfessores} />
+  );
+
+  return (
+    <>
+      <div>
+        <h3 className="text-lg font-bold">
+          Aplicação em manutenção e desenvolvimento do ensino
+        </h3>
+        <hr className="my-2" />
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {estadual ? (
+          <PanelWithTitle header="Aplicação">
+            <div className="flex w-full flex-col gap-1">
+              <span className="text-2xl font-bold">
+                R$ {formatMoneyKMB(sumario.aplicacao)}
+              </span>
+              <Linha
+                rotulo="Aplicação por matrícula"
+                valor={moeda(alunosEstado?.alunos ? sumario.aplicacao / alunosEstado.alunos : 0)}
+              />
+              {pagamentosProfessores}
+              {percentual}
+            </div>
+          </PanelWithTitle>
+        ) : (
+          <>
+            <PanelWithTitle header="Aplicação">
+              <div className="flex w-full flex-col gap-1">
+                <span className="text-2xl font-bold">
+                  R$ {formatMoneyKMB(sumario.aplicacao)}
+                </span>
+                {sumario.valorDeclarado !== undefined &&
+                  sumario.valorDeclarado !== sumario.aplicacao && (
+                    <span className="text-xs">* Valor retificado no processo de PCA</span>
+                  )}
+                <Linha rotulo="Média municipal" valor={moeda(sumario.participacaoMunicipal)} />
+                <Linha rotulo="Posição no ranking" valor={`${sumario.rankingMunicipal ?? "-"}º`} />
+                {pagamentosProfessores}
+                {percentual}
+              </div>
+            </PanelWithTitle>
+            <PanelWithTitle header="Aplicação por matrícula">
+              <div className="flex w-full flex-col gap-1">
+                <span className="text-2xl font-bold">
+                  R$ {formatMoneyKMB(sumario.aplicacaoPerCapita)}
+                </span>
+                <Linha rotulo="Aplicação por matrícula" valor={moeda(sumario.aplicacaoPerCapita)} />
+                <Linha
+                  rotulo="Posição no ranking"
+                  valor={`${sumario.rankingPerCapitaMunicipal ?? "-"}º`}
+                />
+              </div>
+            </PanelWithTitle>
+          </>
+        )}
+      </div>
     </>
   );
 }

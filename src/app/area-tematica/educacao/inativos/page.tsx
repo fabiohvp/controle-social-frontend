@@ -4,13 +4,21 @@ import PanelWithTitleCollapsible from "@/components/panel/PanelWithTitleCollapsi
 import {
   CardsEducacao,
   GraficosEducacao,
+  getRecorteEducacao,
 } from "../_components/ProfissionaisEducacao";
+import SeletorRecorteEducacao from "../_components/SeletorRecorteEducacao";
 
 function Carregando() {
   return <div className="animate-pulse p-4 text-center opacity-60">Carregando...</div>;
 }
 
-export default async function Page() {
+type Props = {
+  searchParams: Promise<{ rede?: string; municipio?: string }>;
+};
+
+export default async function Page({ searchParams }: Props) {
+  const recorte = getRecorteEducacao(await searchParams);
+
   return (
     <>
       <PanelWithTitleCollapsible
@@ -31,11 +39,12 @@ export default async function Page() {
         </div>
       </PanelWithTitleCollapsible>
       <div className="mt-2 flex flex-col gap-4">
+        <SeletorRecorteEducacao recorte={recorte} />
         <Suspense fallback={<Carregando />}>
-          <CardsEducacao tipo="inativo" />
+          <CardsEducacao tipo="inativo" recorte={recorte} />
         </Suspense>
         <Suspense fallback={<Carregando />}>
-          <GraficosEducacao tipo="inativo" />
+          <GraficosEducacao tipo="inativo" recorte={recorte} />
         </Suspense>
       </div>
     </>
